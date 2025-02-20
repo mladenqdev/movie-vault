@@ -1,10 +1,15 @@
-export default function Home() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-100">
-      <h1 className="text-4xl font-bold text-blue-600">Hello, Tailwind!</h1>
-      <p className="mt-4 text-lg text-gray-700">
-        If you see this styled, Tailwind is working!
-      </p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../lib/auth";
+
+export default async function Root() {
+  const session = await getServerSession(authOptions);
+
+  // If the user is not logged in, redirects to login page
+  if (!session) {
+    redirect("/login");
+  } else {
+    // If the user is logged in, redirects to protected homepage
+    redirect("/protected/home");
+  }
 }
