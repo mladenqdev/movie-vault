@@ -1,4 +1,4 @@
-import { NextAuthOptions } from "next-auth";
+import NextAuth, { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
@@ -14,7 +14,8 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      async authorize(credentials, _req) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Missing email or password");
         }
@@ -34,7 +35,12 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid password");
         }
 
-        return { id: user.id, email: user.email, username: user.username };
+        // Convert user.id to string in case it's a number
+        return {
+          id: String(user.id),
+          email: user.email,
+          username: user.username,
+        };
       },
     }),
   ],
@@ -55,6 +61,10 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  // If you have NEXTAUTH_SECRET in .env, reference it here:
+  // You can also set your NEXTAUTH_SECRET here if needed:
   // secret: process.env.NEXTAUTH_SECRET,
 };
+
+const handler = NextAuth(authOptions);
+
+export { handler as GET, handler as POST };
