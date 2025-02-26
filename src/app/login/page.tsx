@@ -4,10 +4,13 @@ import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
+import { useNotification } from "@/contexts/NotificationContext";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
+  const { showNotification } = useNotification();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -20,7 +23,10 @@ export default function LoginPage() {
     if (res?.ok) {
       router.push("/");
     } else {
-      alert("Invalid credentials");
+      showNotification({
+        message: "Invalid credentials",
+        type: "error",
+      });
     }
   }
 

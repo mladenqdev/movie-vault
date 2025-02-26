@@ -40,6 +40,7 @@ export const authOptions: NextAuthOptions = {
           id: String(user.id),
           email: user.email,
           username: user.username,
+          image: user.image,
         } as User;
       },
     }),
@@ -52,13 +53,21 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.username = user.username;
+        token.image = user.image;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user && token.id) {
-        session.user.id = token.id as string;
-        session.user.username = token.username;
+      if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+        });
+        if (dbUser) {
+          session.user.id = dbUser.id;
+          session.user.email = dbUser.email;
+          session.user.username = dbUser.username ?? undefined;
+          session.user.image = dbUser.image ?? undefined;
+        }
       }
       return session;
     },
