@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  devIndicators: {
-    buildActivity: false,
+  images: {
+    domains: ["res.cloudinary.com"], // or your chosen host
   },
 };
 
