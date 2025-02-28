@@ -1,62 +1,65 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import Image from "next/image";
-import { useState, useEffect, ChangeEvent } from "react";
+import { ChangeEvent, useState } from "react";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import * as yup from "yup";
 
 import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
+
+import { profileSchema } from "@/lib/validation/profileSchema";
 
 interface ProfileDrawerProps {
   onClose: () => void;
 }
 
+type ProfileFormInputs = yup.InferType<typeof profileSchema>;
+
 export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
-  const { data: session } = useSession();
   const { user, setUser } = useUser();
   const { showNotification } = useNotification();
-
-  // Local state for form data
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [profileImage, setProfileImage] = useState("");
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      setEmail(user.email ?? "");
-      setUsername(user.username ?? "");
-      setProfileImage(user.image ?? "");
-    }
-  }, [session, user]);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<ProfileFormInputs>({
+    resolver: yupResolver(profileSchema),
+    defaultValues: {
+      profileUsername: user && user.username ? user.username : "",
+      profilePassword: "",
+      profileImage: user && user.image ? user.image : "",
+    },
+  });
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
+  const watchedProfileImage = watch("profileImage");
 
-    // POST to /api/user/update
+  async function onSubmit(data: ProfileFormInputs) {
     const res = await fetch("/api/user/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        username,
-        // Only send password if provided
-        ...(password ? { password } : {}),
-        profileImage,
+        ...(data.profileUsername ? { username: data.profileUsername } : {}),
+        ...(data.profilePassword ? { password: data.profilePassword } : {}),
+        ...(data.profileImage ? { profileImage: data.profileImage } : {}),
       }),
     });
     if (res.ok) {
-      const data = await res.json();
-      setUser(data.user);
-
+      const responseData = await res.json();
+      setUser(responseData.user);
       showNotification({
         message: "Profile updated successfully!",
         type: "success",
       });
     } else {
-      const data = await res.json();
+      const responseData = await res.json();
       showNotification({
-        message: data.error || "Update failed",
+        message: responseData.error || "Update failed",
         type: "error",
       });
     }
@@ -70,7 +73,6 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     const formData = new FormData();
     formData.append("file", file);
 
-    // Upload file to your /api/upload route
     const res = await fetch("/api/upload", {
       method: "POST",
       body: formData,
@@ -80,84 +82,114 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
 
     if (res.ok) {
       const data = await res.json();
-      setProfileImage(data.url);
+      setValue("profileImage", data.url, { shouldDirty: true });
     } else {
       console.error("File upload failed");
     }
   }
 
   return (
-    <div
-      className="
-        fixed left-0 top-16 
-        h-[calc(100%-4rem)] w-96 
+    <div className="fixed inset-0 bg-black/30 z-40" onClick={onClose}>
+      <div
+        className="
+        fixed left-0 top-[71.5px]
+        h-[calc(100%-71.5px)] w-96 
         bg-gray-900 text-white 
         p-4 shadow-lg z-50 
         transform animate-slideIn overflow-y-auto
       "
-    >
-      <button onClick={onClose} className="mb-4 hover:text-gray-300">
-        &larr; Close
-      </button>
-
-      {/* Profile Info Section */}
-      <div className="mb-6 border-b border-gray-700 pb-4">
-        <h2 className="text-2xl font-bold mb-2">Profile Info</h2>
-        <p className="mt-2">
-          <span className="font-semibold">Email:</span> {email}
-        </p>
-        <p className="mt-1">
-          <span className="font-semibold">Username:</span> {username}
-        </p>
-        <div className="mt-2">
-          <Image
-            src={profileImage || "/default-profile.png"}
-            alt="Profile Image"
-            width={64}
-            height={64}
-            className="rounded-full object-cover"
-          />
-        </div>
-      </div>
-
-      {/* Form Section for Updating Profile */}
-      <form onSubmit={handleSave} className="flex flex-col space-y-4">
-        <div>
-          <label className="block mb-1">Update Username</label>
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="w-full p-2 bg-gray-700 text-white rounded"
-          />
-        </div>
-        <div>
-          <label className="block mb-1">New Password</label>
-          <input
-            type="password"
-            placeholder="New password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full p-2 bg-gray-700 text-white rounded"
-          />
-        </div>
-        <div>
-          <label className="block mb-1">Upload Profile Image</label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="w-full p-2 bg-gray-700 text-white rounded"
-          />
-          {uploading && <p className="text-sm mt-1">Uploading...</p>}
-        </div>
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
-          type="submit"
-          className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded"
+          onClick={onClose}
+          className="absolute top-2 right-2 text-4xl text-gray-400 hover:text-gray-200"
+          aria-label="Close"
         >
-          Save
+          &times;
         </button>
-      </form>
+
+        {/* Profile Info Section */}
+        <div className="mb-6 border-b border-gray-700 pb-4">
+          <p>
+            <span className="font-semibold">Email:</span> {user?.email}
+          </p>
+          <p className="mt-1">
+            <span className="font-semibold">Username:</span> {user?.username}
+          </p>
+          <div className="mt-2 relative w-16 h-16">
+            <Image
+              src={
+                watchedProfileImage ||
+                user?.image ||
+                "/images/default-profile-image.svg"
+              }
+              alt="Profile Image"
+              fill
+              className="rounded-full object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Form Section for Updating Profile */}
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex flex-col space-y-4"
+        >
+          <div>
+            <label className="block mb-1">Update Username</label>
+            <input
+              type="text"
+              placeholder="Update username"
+              {...register("profileUsername")}
+              className="w-full p-2 bg-gray-700 text-white rounded"
+            />
+            {errors.profileUsername && (
+              <p className="text-red-600 text-sm mt-1">
+                {errors.profileUsername.message}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="block mb-1">Update Password</label>
+            <input
+              type="password"
+              autoComplete="new-password"
+              placeholder="Update password"
+              {...register("profilePassword")}
+              className="w-full p-2 bg-gray-700 text-white rounded"
+            />
+            {errors.profilePassword && (
+              <p className="text-red-600 text-sm mt-1">
+                {errors.profilePassword.message}
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="block mb-1">Upload Profile Image</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="w-full p-2 bg-gray-700 text-white rounded"
+            />
+            {uploading && <p className="text-sm mt-1">Uploading...</p>}
+            {errors.profileImage && (
+              <p className="text-red-600 text-sm mt-1">
+                {errors.profileImage.message}
+              </p>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={!isDirty}
+            className={`bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded ${
+              !isDirty ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+          >
+            Save
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
