@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signOut } from "next-auth/react";
+import Image from "next/image";
 
 import ProfileDrawer from "./ProfileDrawer";
 
@@ -10,12 +11,24 @@ export default function TopBar() {
 
   return (
     // Make the header fixed, full width, at the top
-    <header className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow">
+    <header
+      style={{ background: "linear-gradient(270deg, #333, #333 50%, #eee)" }}
+      className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow"
+    >
       <nav className="mx-auto flex w-full max-w-[950px] items-center justify-between">
-        <div className="text-2xl font-bold">MovieVault</div>
+        <div className="flex items-center">
+          <Image
+            src="/images/logo.png"
+            alt="Logo"
+            width={32}
+            height={32}
+            className="mr-2"
+          />
+          <div className="text-2xl ">MovieVault</div>
+        </div>
         <div className="flex space-x-4">
           <button
-            onClick={() => setDrawerOpen(!drawerOpen)}
+            onClick={() => setDrawerOpen(true)}
             className="hover:text-gray-300"
           >
             Profile
