@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="32" fill="#ccc" />
+  <!-- Silhouette head and shoulders -->
+  <path fill="#fff" d="M32,32c7.732,0,14-6.268,14-14S39.732,4,32,4S18,10.268,18,18S24.268,32,32,32z M32,36
+    c-10.477,0-30,5.253-30,15v5h60v-5C62,41.253,42.477,36,32,36z"/>
+</svg>
