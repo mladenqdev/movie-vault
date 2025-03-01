@@ -91,6 +91,9 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
   return (
     <div className="fixed inset-0 bg-black/30 z-40" onClick={onClose}>
       <div
+        style={{
+          background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
+        }}
         className="
         fixed left-0 top-[71.5px]
         h-[calc(100%-71.5px)] w-96 
@@ -111,10 +114,12 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
         {/* Profile Info Section */}
         <div className="mb-6 border-b border-gray-700 pb-4">
           <p>
-            <span className="font-semibold">Email:</span> {user?.email}
+            <span>Email:</span>{" "}
+            <span className="font-semibold">{user?.email}</span>
           </p>
           <p className="mt-1">
-            <span className="font-semibold">Username:</span> {user?.username}
+            <span>Username:</span>{" "}
+            <span className="font-semibold">{user?.username}</span>
           </p>
           <div className="mt-2 relative w-16 h-16">
             <Image
@@ -139,9 +144,10 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             <label className="block mb-1">Update Username</label>
             <input
               type="text"
-              placeholder="Update username"
+              placeholder="New username"
               {...register("profileUsername")}
-              className="w-full p-2 bg-gray-700 text-white rounded"
+              className="w-full p-2 bg-gray-500 text-white rounded2"
+              style={{ outlineColor: "black" }}
             />
             {errors.profileUsername && (
               <p className="text-red-600 text-sm mt-1">
@@ -154,9 +160,10 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             <input
               type="password"
               autoComplete="new-password"
-              placeholder="Update password"
+              placeholder="New password"
               {...register("profilePassword")}
-              className="w-full p-2 bg-gray-700 text-white rounded"
+              className="w-full p-2 bg-gray-500 text-white rounded"
+              style={{ outlineColor: "black" }}
             />
             {errors.profilePassword && (
               <p className="text-red-600 text-sm mt-1">
@@ -165,12 +172,12 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             )}
           </div>
           <div>
-            <label className="block mb-1">Upload Profile Image</label>
+            <label className="block mb-1">Update Profile Image</label>
             <input
               type="file"
               accept="image/*"
               onChange={handleFileChange}
-              className="w-full p-2 bg-gray-700 text-white rounded"
+              className="w-full p-2 bg-gray-500 text-white rounded"
             />
             {uploading && <p className="text-sm mt-1">Uploading...</p>}
             {errors.profileImage && (
@@ -183,7 +190,9 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             type="submit"
             disabled={!isDirty}
             className={`bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded ${
-              !isDirty ? "opacity-50 cursor-not-allowed" : ""
+              !isDirty
+                ? "opacity-50 bg-gray-400 hover:bg-gray-400 cursor-not-allowed"
+                : ""
             }`}
           >
             Save
