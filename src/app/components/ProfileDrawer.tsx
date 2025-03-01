@@ -189,11 +189,15 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
           <button
             type="submit"
             disabled={!isDirty}
-            className={`bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded ${
-              !isDirty
-                ? "opacity-50 bg-gray-400 hover:bg-gray-400 cursor-not-allowed"
-                : ""
-            }`}
+            className={` bg-gray-200 text-black hover:bg-gray-600 
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out py-2 px-4 rounded ${
+                !isDirty
+                  ? "opacity-50 text-white bg-gray-600 hover:bg-gray-600 hover:text-white  cursor-not-allowed"
+                  : ""
+              }`}
           >
             Save
           </button>
