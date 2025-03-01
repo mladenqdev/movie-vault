@@ -3,20 +3,27 @@
 import { useState } from "react";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
+import Link from "next/link";
 
+import { useUser } from "@/contexts/UserContext";
 import ProfileDrawer from "./ProfileDrawer";
 
 export default function TopBar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useUser();
+
+  function handleMenuToggle() {
+    setMenuOpen(!menuOpen);
+  }
 
   return (
-    // Make the header fixed, full width, at the top
     <header
       style={{ background: "linear-gradient(270deg, #333, #333 50%, #eee)" }}
-      className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow"
+      className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow z-50"
     >
       <nav className="mx-auto flex w-full max-w-[950px] items-center justify-between">
-        <div className="flex items-center">
+        <Link href="/protected/home" className="flex items-center space-x-2">
           <Image
             src="/images/logo.png"
             alt="Logo"
@@ -24,9 +31,11 @@ export default function TopBar() {
             height={32}
             className="mr-2"
           />
-          <div className="text-2xl ">MovieVault</div>
-        </div>
-        <div className="flex space-x-4">
+          <div className="text-2xl hidden md:block">MovieVault</div>
+        </Link>
+
+        {/* Desktop Nav */}
+        <div className="hidden md:flex items-center space-x-4">
           <button
             onClick={() => setDrawerOpen(true)}
             className="hover:text-gray-300"
@@ -34,25 +43,159 @@ export default function TopBar() {
             Profile
           </button>
           <button
-            onClick={() => console.log("PROFILE")}
+            onClick={() => console.log("Reviews")}
             className="hover:text-gray-300"
           >
             Reviews
           </button>
           <button
-            onClick={() => console.log("PROFILE")}
+            onClick={() => console.log("Watchlists")}
             className="hover:text-gray-300"
           >
             Watchlists
           </button>
+
+          {/* Divider */}
+          <div className="border-l border-gray-400 h-8 mx-2 my-auto" />
+
+          <div className="flex items-center space-x-2">
+            <Image
+              src={user?.image || "/images/default-profile-image.svg"}
+              alt="User avatar"
+              width={42}
+              height={42}
+              className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)]"
+            />
+            <span className="whitespace-nowrap">Howdy, {user?.username}</span>
+          </div>
+
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="hover:text-gray-300"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-3 py-1.5 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+            "
           >
-            Logout
+            Log out
           </button>
         </div>
+
+        {/* Hamburger menu (mobile only) */}
+        <button
+          onClick={handleMenuToggle}
+          className="md:hidden flex flex-col items-center justify-center w-8 h-8 relative"
+          aria-label="Toggle menu"
+        >
+          <span
+            className={`
+              absolute h-0.5 w-6 bg-white transition-transform duration-300
+              ${menuOpen ? "rotate-45 top-3" : "top-2"}
+            `}
+          />
+          <span
+            className={`
+              absolute h-0.5 w-6 bg-white transition-all duration-300
+              ${menuOpen ? "opacity-0" : "top-3"}
+            `}
+          />
+          <span
+            className={`
+              absolute h-0.5 w-6 bg-white transition-transform duration-300
+              ${menuOpen ? "-rotate-45 top-3" : "top-4"}
+            `}
+          />
+        </button>
       </nav>
+
+      {/* MOBILE SLIDE-OUT MENU */}
+      <div
+        style={{
+          background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
+        }}
+        className={`
+          fixed top-[64px] bottom-0 left-0 right-0
+          bg-gray-900 text-white p-4
+          transform transition-transform duration-300
+          ${menuOpen ? "translate-x-0" : "translate-x-full"}
+        `}
+      >
+        <div className="flex flex-col items-center justify-start h-full space-y-4">
+          <div className="flex items-center justify-center space-x-2">
+            <Image
+              src={user?.image || "/images/default-profile-image.svg"}
+              alt="User avatar"
+              width={48}
+              height={48}
+              className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)]"
+            />
+            <span className="whitespace-nowrap text-lg">
+              Howdy, {user?.username}
+            </span>
+          </div>
+
+          {/* Divider */}
+          <div className="border-b border-gray-400 w-full" />
+
+          {/* Menu items */}
+          <button
+            onClick={() => {
+              setDrawerOpen(true);
+              handleMenuToggle();
+            }}
+            className="hover:text-gray-300"
+          >
+            Profile
+          </button>
+          <button
+            onClick={() => {
+              console.log("Reviews");
+              handleMenuToggle();
+            }}
+            className="hover:text-gray-300"
+          >
+            Reviews
+          </button>
+          <button
+            onClick={() => {
+              console.log("Watchlists");
+              handleMenuToggle();
+            }}
+            className="hover:text-gray-300"
+          >
+            Watchlists
+          </button>
+
+          {/* Divider */}
+          <div className="border-b border-gray-400 w-full" />
+
+          <button
+            onClick={() => {
+              signOut({ callbackUrl: "/login" });
+              handleMenuToggle();
+            }}
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-3 py-1.5 
+              hover:bg-gray-600 
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+            "
+          >
+            Log out
+          </button>
+        </div>
+      </div>
 
       {drawerOpen && <ProfileDrawer onClose={() => setDrawerOpen(false)} />}
     </header>
