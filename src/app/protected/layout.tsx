@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 
 import { useUser } from "@/contexts/UserContext";
 
+import Loader from "../components/icons/Loader";
+
 export default function ProtectedLayout({
   children,
 }: {
@@ -21,7 +23,7 @@ export default function ProtectedLayout({
   }, [session, setUser]);
 
   if (status === "loading") {
-    return <p>Loading...</p>;
+    return <Loader />;
   }
 
   return (
