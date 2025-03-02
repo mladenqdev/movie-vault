@@ -11,6 +11,8 @@ import { useNotification } from "@/contexts/NotificationContext";
 
 import { profileSchema } from "@/lib/validation/profileSchema";
 
+import Loader from "./icons/Loader";
+
 interface ProfileDrawerProps {
   onClose: () => void;
 }
@@ -179,7 +181,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
               onChange={handleFileChange}
               className="w-full p-2 bg-gray-500 text-white rounded"
             />
-            {uploading && <p className="text-sm mt-1">Uploading...</p>}
+            {uploading && <Loader />}
             {errors.profileImage && (
               <p className="text-red-600 text-sm mt-1">
                 {errors.profileImage.message}
