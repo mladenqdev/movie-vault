@@ -1,4 +1,3 @@
-// parse the ratings array
 export const parseRatings = (
   ratings: Array<{ Source: string; Value: string }> = []
 ) => {
@@ -29,9 +28,25 @@ export const parseRatings = (
   return ratingObj;
 };
 
-// validates a rating string
 export const isValidRating = (rating: string | null) => {
   if (!rating) return false;
   const parsed = parseFloat(rating);
   return !isNaN(parsed) && parsed > 0;
+};
+
+export const formatRating = (rating: string): string => {
+  const match = rating.match(/^(\d+(?:\.\d+)?)(.*)$/);
+  if (!match) return rating; // no match, return as-is
+
+  const numericStr = match[1];
+  const suffix = match[2];
+
+  const parsed = parseFloat(numericStr);
+  if (Number.isNaN(parsed)) return rating;
+
+  if (Number.isInteger(parsed)) {
+    return `${parsed}${suffix}`;
+  }
+
+  return `${parsed}${suffix}`;
 };
