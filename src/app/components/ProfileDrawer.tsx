@@ -22,7 +22,7 @@ type ProfileFormInputs = yup.InferType<typeof profileSchema>;
 export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
   const { user, setUser } = useUser();
   const { showNotification } = useNotification();
-  const [uploading, setUploading] = useState(false);
+  const [updating, setUpdating] = useState(false);
 
   const {
     register,
@@ -42,6 +42,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
   const watchedProfileImage = watch("profileImage");
 
   async function onSubmit(data: ProfileFormInputs) {
+    setUpdating(true);
     const res = await fetch("/api/user/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -54,12 +55,14 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     if (res.ok) {
       const responseData = await res.json();
       setUser(responseData.user);
+      setUpdating(false);
       showNotification({
         message: "Profile updated successfully!",
         type: "success",
       });
     } else {
       const responseData = await res.json();
+      setUpdating(false);
       showNotification({
         message: responseData.error || "Update failed",
         type: "error",
@@ -70,7 +73,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploading(true);
+    setUpdating(true);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -80,7 +83,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
       body: formData,
     });
 
-    setUploading(false);
+    setUpdating(false);
 
     if (res.ok) {
       const data = await res.json();
@@ -98,7 +101,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
         }}
         className="
         fixed left-0 top-[71.5px]
-        h-[calc(100%-71.5px)] w-96 
+        h-[calc(100%-71.5px)] w-full sm:w-96 
         bg-gray-900 text-white 
         p-4 shadow-lg z-50 
         transform animate-slideIn overflow-y-auto
@@ -181,7 +184,6 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
               onChange={handleFileChange}
               className="w-full p-2 bg-gray-500 text-white rounded"
             />
-            {uploading && <Loader />}
             {errors.profileImage && (
               <p className="text-red-600 text-sm mt-1">
                 {errors.profileImage.message}
@@ -192,16 +194,18 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             type="submit"
             disabled={!isDirty}
             className={` bg-gray-200 text-black hover:bg-gray-600 
+              flex
+              justify-center
               hover:text-white 
               transition-colors 
               duration-300 
               ease-in-out py-2 px-4 rounded ${
-                !isDirty
+                !isDirty || updating
                   ? "opacity-50 text-white bg-gray-600 hover:bg-gray-600 hover:text-white  cursor-not-allowed"
                   : ""
               }`}
           >
-            Save
+            {updating ? <Loader /> : "Save"}
           </button>
         </form>
       </div>

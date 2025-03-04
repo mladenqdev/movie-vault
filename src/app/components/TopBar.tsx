@@ -120,7 +120,7 @@ export default function TopBar() {
           background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
         }}
         className={`
-          fixed top-[64px] bottom-0 left-0 right-0
+          fixed top-[71.5px] bottom-0 left-0 right-0
           bg-gray-900 text-white p-4
           transform transition-transform duration-300
           ${menuOpen ? "translate-x-0" : "translate-x-full"}
