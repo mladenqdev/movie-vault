@@ -45,7 +45,22 @@ const SearchResultsPage = () => {
     fetchData();
   }, [initialQuery]);
 
-  const filteredResults = results.filter((item) => item.media_type === filter);
+  const filteredResults = results
+    .filter((item) => item.media_type === filter)
+    .sort((a, b) => {
+      const countA = a.ratings ? a.ratings.length : 0;
+      const countB = b.ratings ? b.ratings.length : 0;
+
+      // primary sort: number of rating sources (descending)
+      if (countB !== countA) {
+        return countB - countA;
+      }
+
+      // tie-breaker: sort by TMDB popularity or vote_count if ratings are equal
+      const popA = a.popularity || 0;
+      const popB = b.popularity || 0;
+      return popB - popA;
+    });
 
   const handleSearch = () => {
     if (!searchTerm) return;
@@ -101,6 +116,9 @@ const SearchResultsPage = () => {
                 hover:scale-[1.02]
                 hover:shadow-xl
                 cursor-pointer`}
+              onClick={() =>
+                router.push(`/protected/${item.media_type}/${item.id}`)
+              }
             >
               {/* POSTER */}
               <div

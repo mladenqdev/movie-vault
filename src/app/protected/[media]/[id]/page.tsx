@@ -1,0 +1,315 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Loader from "@/app/components/icons/Loader";
+
+import {
+  parseRatings,
+  isValidRating,
+  formatRating,
+} from "@/lib/helpers/ratings";
+import { formatRuntime } from "@/lib/helpers/formatting";
+
+import { MediaDetail } from "@/types/MediaDetail";
+import MediaRating from "@/app/components/MediaRating";
+
+const DetailPage = () => {
+  const { media, id } = useParams() as { media: string; id: string };
+  const [data, setData] = useState<MediaDetail | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [userMediaRating, setUserMediaRating] = useState<number>(0);
+  const [mediaRatingLoading, setMediaRatingLoading] = useState<boolean>(true);
+
+  // trailer modal states
+  const [showTrailer, setShowTrailer] = useState(false);
+  const [trailerKey, setTrailerKey] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch(`/api/media/${media}/${id}`);
+        if (!res.ok) {
+          throw new Error("Failed to fetch detail data");
+        }
+        const json = await res.json();
+        setData(json);
+      } catch (err: unknown) {
+        let message = "An unknown error occurred";
+        if (err instanceof Error) {
+          message = err.message;
+        }
+        setError(message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [media, id]);
+
+  // user's media rating
+
+  useEffect(() => {
+    async function fetchUserRating() {
+      const res = await fetch(`/api/ratings?mediaType=${media}&tmdbId=${id}`);
+      const data = await res.json();
+
+      if (data.userRating?.rating) {
+        setUserMediaRating(data.userRating.rating);
+      }
+      setMediaRatingLoading(false);
+    }
+    fetchUserRating();
+  }, [media, id]);
+
+  // trailer yt key
+  useEffect(() => {
+    if (!data) return;
+
+    // first, check if TMDB provided a trailer
+    const officialTrailer = data.videos?.results?.find(
+      (vid) => vid.site === "YouTube" && vid.type === "Trailer"
+    );
+    if (officialTrailer && officialTrailer.key) {
+      setTrailerKey(officialTrailer.key);
+    } else {
+      // if no official trailer exists, fallback to searching YouTube via API route
+      const fallbackQuery = `${
+        data.original_title || data.title || data.name
+      } trailer`;
+      fetch(`/api/youtube/search?query=${encodeURIComponent(fallbackQuery)}`)
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.videoId) {
+            setTrailerKey(json.videoId);
+          }
+        })
+        .catch((err) => console.error("YouTube search error:", err));
+    }
+  }, [data]);
+
+  if (loading) return <Loader />;
+  if (error || !data) return <p>Error: {error || "Data not found"}</p>;
+
+  const { imdb, tmdb, metacritic, rottenTomatoes } = parseRatings(data.ratings);
+
+  // basic fields
+  const displayTitle =
+    data.title || data.name || data.original_title || "Untitled";
+  const releaseYear = data.release_date
+    ? data.release_date.slice(0, 4)
+    : data.year;
+  const rated = data.rated;
+  const released = data.released;
+  const genres = data.genres;
+  const countries = data.countries;
+  const runtime = formatRuntime(data.runtime);
+  const posterUrl = data.poster_path
+    ? `https://image.tmdb.org/t/p/w500/${data.poster_path}`
+    : "/images/no-poster.png";
+  const backdropUrl = data.backdrop_path
+    ? `https://image.tmdb.org/t/p/original/${data.backdrop_path}`
+    : "/images/no-backdrop.jpg";
+
+  return (
+    <div className="min-h-screen bg-gray-900 text-white">
+      {/* Hero Banner */}
+      <div
+        className="relative bg-cover bg-center"
+        style={{ backgroundImage: `url('${backdropUrl}')` }}
+      >
+        <div className="absolute inset-0 bg-black opacity-80"></div>
+        <div className="relative z-10 max-w-5xl mx-auto px-4 py-8 flex flex-col sm:flex-row gap-4">
+          {/* Poster */}
+          <div className="flex-shrink-0">
+            <Image
+              src={posterUrl}
+              alt={displayTitle}
+              width={300}
+              height={450}
+              className="rounded object-cover"
+            />
+          </div>
+
+          {/* Details */}
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold">
+              {" "}
+              {displayTitle}
+              {releaseYear ? ` (${releaseYear})` : ""}
+            </h1>
+            <div className="flex items-center space-x-2 text-sm text-gray-300 mt-2">
+              {rated && rated !== "N/A" && (
+                <span className="inline-block bg-white text-black px-2 py-0.5 rounded text-sm font-semibold">
+                  {rated}
+                </span>
+              )}
+
+              {released && <span>{released}</span>}
+
+              {released && (genres || runtime) && (
+                <span className="text-gray-200">•</span>
+              )}
+
+              {countries && <span>{countries}</span>}
+
+              {countries && <span className="text-gray-200">•</span>}
+
+              {genres && <span>{genres}</span>}
+
+              {genres && runtime && <span className="text-gray-200">•</span>}
+
+              {runtime && <span>{runtime}</span>}
+            </div>
+            <p className="mt-2">{data.overview}</p>
+
+            {/* Ratings Badges */}
+            <div className="mt-4 flex space-x-2">
+              {/* IMDb */}
+              {imdb && data.external_ids?.imdb_id && (
+                <a
+                  href={`https://www.imdb.com/title/${data.external_ids.imdb_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                    <Image
+                      src="/images/imdb-logo.png"
+                      alt="IMDb"
+                      width={20}
+                      height={20}
+                      className="object-contain"
+                    />
+                    <span className="text-sm text-white">
+                      {formatRating(imdb)}
+                    </span>
+                  </div>
+                </a>
+              )}
+              {/* Metacritic */}
+              {metacritic && (
+                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                  <Image
+                    src="/images/metacritic-logo.png"
+                    alt="Metacritic"
+                    width={20}
+                    height={20}
+                    className="object-contain"
+                  />
+                  <span className="text-sm text-white">{metacritic}</span>
+                </div>
+              )}
+              {/* TMDB */}
+              {tmdb && isValidRating(tmdb) && (
+                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                  <Image
+                    src="/images/tmdb-logo.png"
+                    alt="TMDB"
+                    width={20}
+                    height={20}
+                    className="object-contain"
+                  />
+                  <span className="text-sm text-white">
+                    {formatRating(tmdb)}
+                  </span>
+                </div>
+              )}
+              {/* Rotten Tomatoes */}
+              {rottenTomatoes && (
+                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                  <Image
+                    src="/images/rotten-logo.png"
+                    alt="Rotten Tomatoes"
+                    width={20}
+                    height={20}
+                    className="object-contain"
+                  />
+                  <span className="text-sm text-white">{rottenTomatoes}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 flex space-x-3 items-center min-h-[50px]">
+              {/* "Play Trailer" button */}
+              {trailerKey && (
+                <button
+                  onClick={() => setShowTrailer(true)}
+                  className=" bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out"
+                >
+                  Open Trailer
+                </button>
+              )}
+
+              {/* Homepage Button */}
+              {data.homepage && (
+                <a
+                  href={data.homepage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out ml-3 inline-flex items-center justify-center"
+                >
+                  Website
+                </a>
+              )}
+
+              {mediaRatingLoading ? (
+                <Loader />
+              ) : (
+                <MediaRating
+                  mediaType={media}
+                  tmdbId={id}
+                  initialRating={userMediaRating}
+                />
+              )}
+            </div>
+
+            {/* Possibly a "Play Trailer" button, "Rate This" UI, etc. */}
+          </div>
+        </div>
+      </div>
+
+      {/* Social Section */}
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <h2 className="text-2xl font-semibold mb-4">User Reviews</h2>
+        <p>Reviews will appear here.</p>
+
+        <h2 className="text-2xl font-semibold mt-8 mb-4">Discussion</h2>
+        <p>Discussion board will appear here.</p>
+      </div>
+
+      {/* Trailer Modal */}
+      {showTrailer && trailerKey && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="relative w-[80%] aspect-video bg-black">
+            {/* Close Button */}
+            <button
+              onClick={() => setShowTrailer(false)}
+              className="absolute top-2 right-2 text-white text-2xl font-bold"
+              aria-label="Close trailer"
+            >
+              &times;
+            </button>
+
+            {/* YouTube Embed */}
+            <iframe
+              className="w-full h-full"
+              src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1
+                            &modestbranding=1
+                            &rel=0
+                            &iv_load_policy=3
+                            &showinfo=0
+                    `}
+              title="YouTube trailer"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default DetailPage;
