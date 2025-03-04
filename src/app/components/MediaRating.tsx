@@ -9,12 +9,16 @@ interface MediaRatingProps {
   mediaType: string;
   tmdbId: string;
   initialRating?: number;
+  isAvgRating?: boolean;
+  callbackFunc?: () => void; // Add this line
 }
 
 const MediaRating = ({
   mediaType,
   tmdbId,
+  isAvgRating = false,
   initialRating = 0,
+  callbackFunc,
 }: MediaRatingProps) => {
   const [userRating, setUserRating] = useState<number>(initialRating);
   const [showModal, setShowModal] = useState(false);
@@ -30,6 +34,22 @@ const MediaRating = ({
   const handleCloseModal = () => {
     setShowModal(false);
   };
+
+  if (isAvgRating) {
+    return (
+      <div className="inline-flex flex-col items-center">
+        <div className="text-sm uppercase tracking-wide">Avg. User Rating</div>
+
+        <div className="inline-flex items-center space-x-1 text-white px-1.5 py-0.5 cursor">
+          <StarIcon
+            filled={userRating > 0}
+            className="w-4.5 h-4.5 text-white"
+          />
+          <span className="font-semibold">{userRating}/10</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="inline-flex flex-col items-center">
@@ -71,6 +91,7 @@ const MediaRating = ({
             setUserRating(newRating);
             setShowModal(false);
           }}
+          callbackFunc={callbackFunc}
         />
       )}
     </div>
@@ -85,12 +106,14 @@ const RateModal = ({
   currentRating,
   onClose,
   onRatingSaved,
+  callbackFunc,
 }: {
   mediaType: string;
   tmdbId: string;
   currentRating: number;
   onClose: () => void;
   onRatingSaved: (rating: number) => void;
+  callbackFunc?: () => void;
 }) => {
   const [selectedRating, setSelectedRating] = useState(currentRating || 0);
   const [loading, setLoading] = useState(false);
@@ -112,6 +135,7 @@ const RateModal = ({
         throw new Error(data.error || "Failed to save rating");
       }
       onRatingSaved(selectedRating);
+      callbackFunc?.();
     } catch (error) {
       console.error("Rating submit error:", error);
     } finally {
@@ -122,7 +146,10 @@ const RateModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       {/* Modal Content */}
-      <div className="relative w-full max-w-sm bg-gray-800 rounded-lg p-6">
+      <div
+        style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
+        className="relative w-full max-w-sm bg-gray-800 rounded-lg p-6"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}

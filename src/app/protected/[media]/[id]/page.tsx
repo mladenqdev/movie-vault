@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import Loader from "@/app/components/icons/Loader";
 
@@ -20,13 +20,20 @@ const DetailPage = () => {
   const [data, setData] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  // user media rating states
   const [userMediaRating, setUserMediaRating] = useState<number>(0);
   const [mediaRatingLoading, setMediaRatingLoading] = useState<boolean>(true);
+
+  // avg media rating states
+  const [avgRating, setAvgRating] = useState<number>(0);
+  const [avgRatingLoading, setAvgRatingLoading] = useState<boolean>(true);
 
   // trailer modal states
   const [showTrailer, setShowTrailer] = useState(false);
   const [trailerKey, setTrailerKey] = useState<string | undefined>(undefined);
 
+  // media (movie or tv show) general data
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -50,7 +57,6 @@ const DetailPage = () => {
   }, [media, id]);
 
   // user's media rating
-
   useEffect(() => {
     async function fetchUserRating() {
       const res = await fetch(`/api/ratings?mediaType=${media}&tmdbId=${id}`);
@@ -64,6 +70,29 @@ const DetailPage = () => {
     fetchUserRating();
   }, [media, id]);
 
+  // average media rating
+  const fetchAvgRating = useCallback(async () => {
+    setAvgRatingLoading(true);
+    try {
+      const res = await fetch(
+        `/api/ratings/average?mediaType=${media}&tmdbId=${id}`
+      );
+      if (!res.ok) {
+        throw new Error("Failed to fetch average rating");
+      }
+      const data = await res.json();
+      setAvgRating(data.average || 0);
+    } catch (error) {
+      console.error("Error fetching average rating:", error);
+    } finally {
+      setAvgRatingLoading(false);
+    }
+  }, [media, id]);
+
+  useEffect(() => {
+    fetchAvgRating();
+  }, [media, id, fetchAvgRating]);
+
   // trailer yt key
   useEffect(() => {
     if (!data) return;
@@ -76,9 +105,11 @@ const DetailPage = () => {
       setTrailerKey(officialTrailer.key);
     } else {
       // if no official trailer exists, fallback to searching YouTube via API route
-      const fallbackQuery = `${
-        data.original_title || data.title || data.name
-      } trailer`;
+      const queryTitle =
+        data.original_title || data.original_name || data.title || data.name;
+      const queryMedia = media === "movie" ? "movie" : "tv show";
+
+      const fallbackQuery = `${queryTitle} ${queryMedia} trailer`;
       fetch(`/api/youtube/search?query=${encodeURIComponent(fallbackQuery)}`)
         .then((res) => res.json())
         .then((json) => {
@@ -88,7 +119,7 @@ const DetailPage = () => {
         })
         .catch((err) => console.error("YouTube search error:", err));
     }
-  }, [data]);
+  }, [data, media]);
 
   if (loading) return <Loader />;
   if (error || !data) return <p>Error: {error || "Data not found"}</p>;
@@ -111,7 +142,7 @@ const DetailPage = () => {
     : "/images/no-poster.png";
   const backdropUrl = data.backdrop_path
     ? `https://image.tmdb.org/t/p/original/${data.backdrop_path}`
-    : "/images/no-backdrop.jpg";
+    : "";
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
@@ -238,7 +269,7 @@ const DetailPage = () => {
                   onClick={() => setShowTrailer(true)}
                   className=" bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out"
                 >
-                  Open Trailer
+                  Trailer
                 </button>
               )}
 
@@ -261,7 +292,21 @@ const DetailPage = () => {
                   mediaType={media}
                   tmdbId={id}
                   initialRating={userMediaRating}
+                  callbackFunc={fetchAvgRating}
                 />
+              )}
+
+              {avgRatingLoading ? (
+                <Loader />
+              ) : (
+                avgRating > 0 && (
+                  <MediaRating
+                    mediaType={media}
+                    tmdbId={id}
+                    initialRating={avgRating}
+                    isAvgRating={true}
+                  />
+                )
               )}
             </div>
 
