@@ -3,10 +3,8 @@ import { NextResponse } from "next/server";
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const OMDB_API_KEY = process.env.OMDB_API_KEY;
 
-export const GET = async (
-  request: Request,
-  { params }: { params: { media: string; id: string } }
-) => {
+export const GET = async (request: Request, context: unknown) => {
+  const { params } = context as { params: { media: string; id: string } };
   const { media, id } = await Promise.resolve(params);
 
   try {
