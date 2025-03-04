@@ -1,17 +1,16 @@
 import { withAuth } from "next-auth/middleware";
 
 export default withAuth(
-  // This optional middleware function can be customized if needed.
   function middleware() {
     return;
   },
   {
     callbacks: {
-      // Only allow access if a token exists (i.e., the user is authenticated)
+      // only allow access if a token exists (i.e., the user is authenticated)
       authorized: ({ token }) => !!token,
     },
     pages: {
-      // If unauthorized, redirect to the login page
+      // if unauthorized, redirect to the login page
       signIn: "/login",
     },
   }
