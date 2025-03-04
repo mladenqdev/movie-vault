@@ -169,8 +169,6 @@ const RateModal = ({
           className={`
                   flex
                   justify-center
-                  bg-gray-200 
-                  text-black 
                   rounded-full 
                   w-full
                   px-3 
@@ -183,7 +181,7 @@ const RateModal = ({
                   ${
                     selectedRating < 1 || loading
                       ? "opacity-50 cursor-not-allowed bg-[#444] text-white "
-                      : ""
+                      : "bg-gray-200 text-black "
                   }
                 `}
         >
