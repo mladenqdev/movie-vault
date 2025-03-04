@@ -19,10 +19,18 @@ model User {
   updatedAt      DateTime @updatedAt
 }
 
-model Movie {
-  id          Int     @id @default(autoincrement())
-  title       String
-  description String?
-  // Additional fields (release date, genre, etc.) can be added as your needs evolve.
+model MediaRating {
+  id        String   @id @default(uuid())
+  userId    String
+  mediaType String   // "movie" or "tv"
+  tmdbId    String   // the tmdb media id
+  rating    Int     
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, mediaType, tmdbId], map: "media_rating_unique")
 }
+
+
+
 
