@@ -86,6 +86,7 @@ export interface MediaDetail {
   runtime?: number;
   year?: string;
   released?: string;
+  director?: string;
 
   // For TV Shows
   name?: string;
@@ -95,6 +96,14 @@ export interface MediaDetail {
   number_of_episodes?: number;
   number_of_seasons?: number;
   in_production?: boolean;
+  created_by?: Array<{
+    id: number;
+    credit_id: string;
+    gender: number | null;
+    name: string;
+    original_name: string;
+    profile_path: string | null;
+  }>;
 
   ratings?: Rating[];
 }
