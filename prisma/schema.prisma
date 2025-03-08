@@ -1,6 +1,5 @@
-
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -14,23 +13,35 @@ model User {
   email          String   @unique
   hashedPassword String
   username       String?
-  image          String?  
+  image          String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  reviews MediaReview[]
 }
 
 model MediaRating {
   id        String   @id @default(uuid())
   userId    String
-  mediaType String   // "movie" or "tv"
-  tmdbId    String   // the tmdb media id
-  rating    Int     
+  mediaType String // "movie" or "tv"
+  tmdbId    String // the tmdb media id
+  rating    Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([userId, mediaType, tmdbId], map: "media_rating_unique")
 }
 
+model MediaReview {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  mediaType String
+  tmdbId    String
+  title     String
+  content   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-
-
+  @@unique([userId, mediaType, tmdbId], map: "unique_user_review")
+}

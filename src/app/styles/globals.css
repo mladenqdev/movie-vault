@@ -48,3 +48,89 @@ body {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* QUILL STYLES */
+
+.ql-container {
+  background-color: #333;
+  border-radius: 4px;
+}
+
+.ql-editor {
+  min-height: 200px;
+  color: #fff;
+  background-color: rgb(107 114 128);
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* Placeholder styling */
+.ql-editor.ql-blank::before {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.ql-toolbar.ql-snow {
+  background-color: rgb(107 114 128);
+  border: none;
+}
+
+.ql-toolbar.ql-snow .ql-picker-label,
+.ql-toolbar.ql-snow .ql-picker-item {
+  color: #fff;
+}
+.ql-toolbar button:hover {
+  background-color: #555;
+}
+.ql-toolbar button .ql-stroke {
+  stroke: #fff;
+}
+.ql-toolbar button .ql-fill {
+  fill: #fff;
+}
+
+.ql-toolbar.ql-snow button .ql-stroke,
+.ql-toolbar.ql-snow button .ql-fill {
+  stroke: #fff !important;
+  fill: none !important;
+}
+.ql-toolbar.ql-snow button:hover .ql-stroke,
+.ql-toolbar.ql-snow button:hover .ql-fill {
+  stroke: #333 !important;
+  fill: none !important;
+}
+
+.ql-toolbar.ql-snow .ql-picker-label svg .ql-stroke,
+.ql-toolbar.ql-snow .ql-picker-label svg .ql-fill {
+  stroke: #fff !important;
+  fill: #fff !important;
+}
+.ql-toolbar.ql-snow .ql-picker-label:hover svg .ql-stroke,
+.ql-toolbar.ql-snow .ql-picker-label:hover svg .ql-fill {
+  stroke: #333 !important;
+  fill: #333 !important;
+}
+
+.ql-toolbar.ql-snow .ql-picker-label {
+  color: #fff !important;
+}
+.ql-toolbar.ql-snow .ql-picker-label:hover {
+  color: #333 !important;
+}
+
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item {
+  color: rgb(107, 114, 128) !important;
+}
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item:hover {
+  color: #333 !important;
+}
+
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item svg .ql-stroke,
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item svg .ql-fill {
+  stroke: rgb(107, 114, 128) !important;
+  fill: rgb(107, 114, 128) !important;
+}
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item:hover svg .ql-stroke,
+.ql-toolbar.ql-snow .ql-picker-options .ql-picker-item:hover svg .ql-fill {
+  stroke: #333 !important;
+  fill: #333 !important;
+}

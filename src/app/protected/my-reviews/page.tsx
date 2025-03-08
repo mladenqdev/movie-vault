@@ -1,0 +1,200 @@
+// src/app/protected/my-reviews/page.tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import Loader from "@/app/components/icons/Loader";
+import ReviewMiniCard from "@/app/components/ReviewMiniCard";
+import ReviewModal from "@/app/components/ReviewModal";
+import { UserReview } from "@/types/UserReview";
+import { MediaDetail } from "@/types/MediaDetail";
+
+// store { review, mediaDetail } together
+interface ReviewWithMedia {
+  review: UserReview;
+  media: MediaDetail | null;
+}
+
+export default function MyReviewsPage() {
+  const [reviews, setReviews] = useState<UserReview[]>([]);
+  const [reviewsWithMedia, setReviewsWithMedia] = useState<ReviewWithMedia[]>(
+    []
+  );
+  const [selectedReview, setSelectedReview] = useState<UserReview | null>(null);
+  const [selectedMedia, setSelectedMedia] = useState<MediaDetail | null>(null);
+  const [initialMediaFetch, setInitialMediaFetch] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const fetchUserReviews = async (shouldReload: boolean = false) => {
+    try {
+      if (shouldReload) setLoading(true);
+      const res = await fetch("/api/my-reviews");
+      if (!res.ok) throw new Error("Failed to fetch user reviews");
+      const data = await res.json();
+      setReviews(data);
+    } catch (error) {
+      console.error("Error fetching user reviews:", error);
+    } finally {
+      if (shouldReload) setLoading(false);
+    }
+  };
+
+  // fetch the media detail for a single review
+  const fetchMediaDetail = async (
+    mediaType: string,
+    tmdbId: string
+  ): Promise<MediaDetail | null> => {
+    try {
+      const res = await fetch(`/api/media/${mediaType}/${tmdbId}`);
+      if (!res.ok) throw new Error("Failed to fetch media detail");
+      return await res.json();
+    } catch (error) {
+      console.error("Error fetching media detail:", error);
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    fetchUserReviews(true);
+  }, []);
+
+  // fetch media details for reviews
+  useEffect(() => {
+    if (reviews.length > 0) {
+      if (initialMediaFetch) {
+        // merge updated reviews with existing media details
+        setReviewsWithMedia((prev) =>
+          reviews.map((rev) => {
+            const existing = prev.find((item) => item.review.id === rev.id);
+            return { review: rev, media: existing ? existing.media : null };
+          })
+        );
+      } else {
+        // initial fetch: call the API for each media detail
+        async function populateReviewsWithMedia() {
+          const array = await Promise.all(
+            reviews.map(async (rev) => {
+              const md = await fetchMediaDetail(rev.mediaType, rev.tmdbId);
+              return { review: rev, media: md };
+            })
+          );
+          setReviewsWithMedia(array);
+          setInitialMediaFetch(true);
+        }
+        populateReviewsWithMedia();
+      }
+    }
+  }, [initialMediaFetch, reviews]);
+
+  const handleReviewSave = async (reviewData: {
+    title: string;
+    content: string;
+  }) => {
+    if (!selectedReview) return;
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaType: selectedReview.mediaType,
+          tmdbId: selectedReview.tmdbId,
+          title: reviewData.title,
+          content: reviewData.content,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to save review");
+
+      // refetch user reviews
+      await fetchUserReviews();
+      setSelectedReview(null);
+      setSelectedMedia(null);
+    } catch (error) {
+      console.error("Error saving review:", error);
+    }
+  };
+
+  if (loading) return <Loader />;
+
+  if (reviews.length > 0 && reviewsWithMedia.length < reviews.length) {
+    return <Loader />;
+  }
+
+  const filteredReviews = reviewsWithMedia.filter(({ review, media }) => {
+    if (!searchTerm.trim()) return true;
+
+    const mediaTitle = media?.title || media?.name || media?.original_title;
+
+    const lowerSearch = searchTerm.toLowerCase();
+    const reviewTitleMatch = review.title.toLowerCase().includes(lowerSearch);
+    const mediaTitleMatch =
+      mediaTitle?.toLowerCase().includes(lowerSearch) ?? false;
+    return reviewTitleMatch || mediaTitleMatch;
+  });
+
+  return (
+    <div className="text-white max-w-5xl mx-auto px-4 py-8">
+      <div className="flex items-center justify-between  mb-8">
+        <h1 className="text-2xl font-semibold">My Reviews</h1>
+        {reviewsWithMedia?.length > 1 && (
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search reviews..."
+            className="
+              p-2 text-sm
+              bg-gray-700 text-white
+              rounded-full
+              border border-gray-600
+              focus:outline-none focus:ring-0
+            "
+          />
+        )}
+      </div>
+      {filteredReviews.length === 0 ? (
+        <p>No reviews found.</p>
+      ) : (
+        <div className="space-y-4">
+          {filteredReviews.map(({ review, media }) => (
+            <ReviewMiniCard
+              key={review.id}
+              review={review}
+              mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
+              onClick={() => {
+                setSelectedReview(review);
+                setSelectedMedia(media);
+              }}
+              showPoster={true}
+              showMovieInfo={true}
+            />
+          ))}
+        </div>
+      )}
+
+      {selectedReview && (
+        <ReviewModal
+          mediaTitle={selectedMedia?.title || ""}
+          releaseYear={
+            selectedMedia?.release_date
+              ? selectedMedia.release_date.slice(0, 4)
+              : selectedMedia?.year
+          }
+          mediaType={selectedReview.mediaType}
+          tmdbId={selectedReview.tmdbId}
+          onClose={() => {
+            setSelectedReview(null);
+            setSelectedMedia(null);
+          }}
+          onSave={handleReviewSave}
+          initialReview={{
+            title: selectedReview.title,
+            content: selectedReview.content ?? "",
+          }}
+          initialRating={selectedReview.rating}
+          callbackFunc={fetchUserReviews}
+        />
+      )}
+    </div>
+  );
+}
