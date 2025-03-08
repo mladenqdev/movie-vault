@@ -16,6 +16,4 @@ export default withAuth(
   }
 );
 
-// This configuration tells NextAuth which routes to protect.
-// In this example, all routes under /protected will be restricted.
 export const config = { matcher: ["/protected/:path*"] };
