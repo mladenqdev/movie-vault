@@ -30,8 +30,6 @@ export const GET = async (request: Request, context: unknown) => {
       if (omdbRes.ok) {
         const omdbData = await omdbRes.json();
 
-        console.log("OMDB DATA", omdbData);
-
         if (Array.isArray(omdbData.Ratings)) {
           mergedRatings = [...omdbData.Ratings];
         }

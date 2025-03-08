@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import Loader from "@/app/components/icons/Loader";
 
 import {
@@ -13,6 +14,7 @@ import {
 import { formatRuntime } from "@/lib/helpers/formatting";
 
 import { MediaDetail } from "@/types/MediaDetail";
+import ReviewModal from "@/app/components/ReviewModal";
 import MediaRating from "@/app/components/MediaRating";
 
 const DetailPage = () => {
@@ -32,6 +34,14 @@ const DetailPage = () => {
   // trailer modal states
   const [showTrailer, setShowTrailer] = useState(false);
   const [trailerKey, setTrailerKey] = useState<string | undefined>(undefined);
+
+  // reviews
+  const [showReview, setShowReview] = useState(false);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [userReview, setUserReview] = useState<{
+    title: string;
+    content: string;
+  } | null>(null);
 
   // media (movie or tv show) general data
   useEffect(() => {
@@ -68,9 +78,9 @@ const DetailPage = () => {
       setMediaRatingLoading(false);
     }
     fetchUserRating();
-  }, [media, id]);
+  }, [media, id, avgRating]);
 
-  // average media rating
+  // fetch average media rating
   const fetchAvgRating = useCallback(async () => {
     setAvgRatingLoading(true);
     try {
@@ -92,6 +102,61 @@ const DetailPage = () => {
   useEffect(() => {
     fetchAvgRating();
   }, [media, id, fetchAvgRating]);
+
+  // fetch user review
+
+  const fetchUserReview = useCallback(async () => {
+    try {
+      setReviewLoading(true);
+      const res = await fetch(
+        `/api/reviews/review?mediaType=${media}&tmdbId=${id}`
+      );
+      if (res.ok) {
+        const review = await res.json();
+        if (review) {
+          setUserReview({ title: review.title, content: review.content });
+        } else {
+          setUserReview(null);
+        }
+      } else {
+        console.error("Failed to fetch user review");
+      }
+    } catch (err) {
+      console.error("Error fetching review:", err);
+    } finally {
+      setReviewLoading(false);
+    }
+  }, [media, id]);
+
+  useEffect(() => {
+    fetchUserReview();
+  }, [media, id, fetchUserReview]);
+
+  const handleReviewSave = async (reviewData: {
+    title: string;
+    content: string;
+  }) => {
+    try {
+      const res = await fetch(`/api/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaType: media,
+          tmdbId: id,
+          title: reviewData.title,
+          content: reviewData.content,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to save review");
+      }
+      fetchUserReview();
+      setShowReview(false);
+    } catch (error) {
+      console.error("Error saving review:", error);
+      // Optionally show an error notification
+    }
+  };
 
   // trailer yt key
   useEffect(() => {
@@ -273,7 +338,7 @@ const DetailPage = () => {
                 </button>
               )}
 
-              {/* Homepage Button */}
+              {/* Media homepage/website Button */}
               {data.homepage && (
                 <a
                   href={data.homepage}
@@ -310,7 +375,31 @@ const DetailPage = () => {
               )}
             </div>
 
-            {/* Possibly a "Play Trailer" button, "Rate This" UI, etc. */}
+            <div className="mt-4 flex space-x-3 items-center">
+              {reviewLoading ? (
+                <Loader />
+              ) : (
+                <button
+                  onClick={() => setShowReview(true)}
+                  className="flex items-center justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
+    duration-300 hover:border-white rounded"
+                >
+                  <span className="text-xl relative bottom-[1.5px]">+</span>
+                  <span>{userReview ? "Edit" : "Add"} Review</span>
+                </button>
+              )}
+              {reviewLoading ? (
+                <Loader />
+              ) : (
+                <Link
+                  href={`/protected/${media}/${id}/reviews`}
+                  className="flex items-center justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
+    duration-300 hover:border-white rounded"
+                >
+                  All Reviews
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -352,6 +441,21 @@ const DetailPage = () => {
             />
           </div>
         </div>
+      )}
+
+      {/* Review Modal */}
+      {showReview && (
+        <ReviewModal
+          mediaTitle={displayTitle}
+          releaseYear={releaseYear}
+          mediaType={media}
+          tmdbId={id}
+          onClose={() => setShowReview(false)}
+          onSave={handleReviewSave}
+          initialReview={userReview ?? undefined}
+          initialRating={userMediaRating}
+          callbackFunc={fetchAvgRating}
+        />
       )}
     </div>
   );
