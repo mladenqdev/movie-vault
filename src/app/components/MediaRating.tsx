@@ -57,6 +57,7 @@ const MediaRating = ({
 
       {userRating > 0 ? (
         <button
+          type="button"
           onClick={handleOpenModal}
           className="inline-flex items-center space-x-1 text-white px-1.5 py-0.5 border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
@@ -69,6 +70,7 @@ const MediaRating = ({
         </button>
       ) : (
         <button
+          type="button"
           onClick={handleOpenModal}
           className="inline-flex items-center space-x-1 text-text-white px-1.5 py-0.5 border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
@@ -118,6 +120,8 @@ const RateModal = ({
   const [selectedRating, setSelectedRating] = useState(currentRating || 0);
   const [loading, setLoading] = useState(false);
 
+  const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
+
   const handleSubmit = async () => {
     setLoading(true);
     try {
@@ -144,11 +148,15 @@ const RateModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      onClick={onClose}
+    >
       {/* Modal Content */}
       <div
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
         className="relative w-full max-w-sm bg-gray-800 rounded-lg p-6"
+        onClick={stopPropagation}
       >
         {/* Close Button */}
         <button
@@ -191,6 +199,7 @@ const RateModal = ({
         </div>
 
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={selectedRating < 1 || loading}
           className={`
