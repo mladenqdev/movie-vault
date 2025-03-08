@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,6 +11,7 @@ import { useUser } from "@/contexts/UserContext";
 import ProfileDrawer from "./ProfileDrawer";
 
 export default function TopBar() {
+  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useUser();
@@ -43,10 +46,10 @@ export default function TopBar() {
             Profile
           </button>
           <button
-            onClick={() => console.log("Reviews")}
+            onClick={() => router.push("/protected/my-reviews")}
             className="hover:text-gray-300"
           >
-            Reviews
+            My Reviews
           </button>
           <button
             onClick={() => console.log("Watchlists")}
@@ -66,7 +69,9 @@ export default function TopBar() {
               height={42}
               className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)]"
             />
-            <span className="whitespace-nowrap">Howdy, {user?.username}</span>
+            <span className="whitespace-nowrap">
+              Howdy, {user?.username ? user?.username : user?.email}
+            </span>
           </div>
 
           <button
@@ -136,7 +141,7 @@ export default function TopBar() {
               className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)]"
             />
             <span className="whitespace-nowrap text-lg">
-              Howdy, {user?.username}
+              Howdy, {user?.username ? user?.username : user?.email}
             </span>
           </div>
 
@@ -155,12 +160,12 @@ export default function TopBar() {
           </button>
           <button
             onClick={() => {
-              console.log("Reviews");
+              router.push("/protected/my-reviews");
               handleMenuToggle();
             }}
             className="hover:text-gray-300"
           >
-            Reviews
+            My Reviews
           </button>
           <button
             onClick={() => {

@@ -36,9 +36,7 @@ export default function HeroBannerSearch() {
 
   const backgroundUrl = heroData?.backdrop ? heroData.backdrop : "";
 
-  const tagline =
-    heroData?.tagline ||
-    "Millions of movies and TV shows to discover. Explore now.";
+  const tagline = heroData?.tagline || "";
 
   function handleSearch() {
     if (!searchTerm) return;
@@ -48,16 +46,11 @@ export default function HeroBannerSearch() {
   // skeleton
   if (loading) {
     return (
-      <div className="relative h-[350px] sm-h-[400px  ] w-full bg-gray-800 animate-pulse">
-        {/* Overlay to mimic the eventual opacity */}
+      <div className="relative h-[350px] sm-h-[400px] w-full bg-gray-800 animate-pulse">
         <div className="absolute inset-0 bg-gray-700/70"></div>
-        {/* Skeleton content container */}
         <div className="relative z-10 mx-auto max-w-[950px] px-4 py-16">
-          {/* Simulated Title */}
           <div className="h-10 w-2/3 bg-gray-600 mb-4 rounded"></div>
-          {/* Simulated Overview/Subheading */}
           <div className="h-6 w-1/2 bg-gray-600 mb-8 rounded"></div>
-          {/* Simulated Search Bar */}
           <div className="flex items-center">
             <div className="flex-1 h-12 bg-gray-600 rounded-l-full"></div>
             <div className="h-12 w-24 bg-gray-600 rounded-r-full ml-1"></div>
@@ -79,6 +72,7 @@ export default function HeroBannerSearch() {
       "
       style={{
         backgroundImage: `url('${backgroundUrl}')`,
+        backgroundPosition: "center 20%",
       }}
     >
       {/* overlay */}

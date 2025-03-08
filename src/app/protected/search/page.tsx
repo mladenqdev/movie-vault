@@ -56,10 +56,11 @@ const SearchResultsPage = () => {
         return countB - countA;
       }
 
-      // tie-breaker: sort by TMDB popularity or vote_count if ratings are equal
-      const popA = a.popularity || 0;
-      const popB = b.popularity || 0;
-      return popB - popA;
+      // tie-breaker: sort by TMDB vote_count if ratings are equal
+      const voteCountA = a.vote_count || 0;
+      const voteCountB = b.vote_count || 0;
+
+      return voteCountB - voteCountA;
     });
 
   const handleSearch = () => {
