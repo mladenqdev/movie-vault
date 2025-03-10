@@ -49,6 +49,20 @@ body {
   overflow: hidden;
 }
 
+/* Example: add some basic styles for headings/blockquote. */
+
+@layer base {
+  .message-content h1 {
+    @apply text-2xl font-bold mt-4 mb-2;
+  }
+  .message-content h2 {
+    @apply text-xl font-semibold mt-3 mb-1;
+  }
+  .message-content blockquote {
+    @apply border-l-4 border-gray-500 pl-2 italic text-gray-200 mt-1 mb-2;
+  }
+}
+
 /* QUILL STYLES */
 
 .ql-container {

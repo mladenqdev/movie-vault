@@ -399,6 +399,14 @@ const DetailPage = () => {
                   All Reviews
                 </Link>
               )}
+
+              <Link
+                href={`/protected/${media}/${id}/discussion`}
+                className="flex items-center justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
+    duration-300 hover:border-white rounded"
+              >
+                Discussion Board
+              </Link>
             </div>
           </div>
         </div>

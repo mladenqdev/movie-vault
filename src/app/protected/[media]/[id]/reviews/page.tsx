@@ -111,7 +111,6 @@ export default function ReviewsPage() {
                 review={review}
                 mediaDetail={mediaDetail}
                 onClick={(review) => setSelectedReview(review)}
-                showMovieInfo={true}
               />
             ))}
           </div>

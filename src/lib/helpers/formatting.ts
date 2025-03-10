@@ -17,3 +17,15 @@ export const formatRuntime = (runtime?: number | string) => {
   const leftover = minutes % 60;
   return `${hours}h ${leftover}m`;
 };
+
+/** Utility to format date as "9/3/2025, 13:59:05" (24h). */
+export const formatDate = (dateStr: string) => {
+  const d = new Date(dateStr);
+  const day = d.getDate(); // no leading zero
+  const month = d.getMonth() + 1; // no leading zero
+  const year = d.getFullYear();
+  const hour = d.getHours().toString().padStart(2, "0");
+  const minute = d.getMinutes().toString().padStart(2, "0");
+  const second = d.getSeconds().toString().padStart(2, "0");
+  return `${day}/${month}/${year}, ${hour}:${minute}:${second}`;
+};
