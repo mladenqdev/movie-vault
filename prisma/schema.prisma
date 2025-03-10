@@ -18,6 +18,7 @@ model User {
   updatedAt      DateTime @updatedAt
 
   reviews MediaReview[]
+  discussionMessages DiscussionMessage[]
 }
 
 model MediaRating {
@@ -45,3 +46,16 @@ model MediaReview {
 
   @@unique([userId, mediaType, tmdbId], map: "unique_user_review")
 }
+
+model DiscussionMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  mediaType String   
+  tmdbId    String   
+  content   String 
+  edited    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
