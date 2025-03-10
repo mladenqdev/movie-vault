@@ -6,11 +6,10 @@ import { authOptions } from "@/lib/auth";
 
 const prisma = new PrismaClient();
 
-export async function GET(
-  request: Request,
-  context: { params: { messageId: string } }
-) {
-  const { messageId } = context.params;
+export async function GET(request: Request, context: unknown) {
+  const { params } = context as { params: { messageId: string } };
+  const { messageId } = await Promise.resolve(params);
+
   if (!messageId) {
     return NextResponse.json({ error: "Missing messageId" }, { status: 400 });
   }
@@ -29,11 +28,10 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  request: Request,
-  context: { params: { messageId: string } }
-) {
-  const { messageId } = context.params;
+export async function PUT(request: Request, context: unknown) {
+  const { params } = context as { params: { messageId: string } };
+  const { messageId } = await Promise.resolve(params);
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
