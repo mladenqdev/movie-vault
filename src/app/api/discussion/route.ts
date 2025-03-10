@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { mediaType, tmdbId, content, quotes } = await request.json();
+    const { mediaType, tmdbId, content } = await request.json();
 
     if (!mediaType || !tmdbId || !content) {
       return NextResponse.json(
@@ -68,7 +68,6 @@ export async function POST(request: Request) {
         mediaType,
         tmdbId,
         content,
-        quotes, // if you're using the JSON field for multiple quotes
       },
       include: { user: true },
     });
