@@ -2,16 +2,7 @@
 
 import React, { createContext, useContext, useState, ReactNode } from "react";
 
-interface UserData {
-  id?: string;
-  email?: string | null;
-  username?: string | null;
-  image?: string | null;
-  hashedPassword?: string;
-  updatedAt?: string;
-  createdAt?: string;
-}
-
+import { UserData } from "@/types/UserData";
 interface UserContextValue {
   user: UserData | null;
   setUser: (user: UserData | null) => void;
