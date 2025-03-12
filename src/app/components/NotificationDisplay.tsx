@@ -10,7 +10,7 @@ export default function NotificationDisplay() {
     if (notification) {
       const timer = setTimeout(() => {
         clearNotification();
-      }, 5000);
+      }, 45000);
       return () => clearTimeout(timer);
     }
   }, [notification, clearNotification]);
@@ -24,7 +24,7 @@ export default function NotificationDisplay() {
 
   return (
     <div
-      className={`fixed bottom-4 left-4 p-4 rounded shadow-lg text-white ${bgColor}`}
+      className={`fixed bottom-4 left-4 p-4 rounded shadow-lg text-white ${bgColor} z-[999]`}
     >
       {notification.message}
     </div>

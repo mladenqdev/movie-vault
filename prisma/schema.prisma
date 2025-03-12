@@ -69,14 +69,14 @@ model Watchlist {
   updatedAt   DateTime          @updatedAt
   lastUpdated DateTime?
 
-  upvotes     Upvote[]
-  mediaItems  WatchlistMedia[]
+  upvotes     Upvote[]         @relation("WatchlistUpvotes")
+  mediaItems  WatchlistMedia[] @relation("WatchlistMedia")
 }
 
 model WatchlistMedia {
   id          String    @id @default(uuid())
   watchlistId String
-  watchlist   Watchlist @relation(fields: [watchlistId], references: [id])
+  watchlist   Watchlist @relation("WatchlistMedia", fields: [watchlistId], references: [id], onDelete: Cascade)
   tmdbId      String
   mediaType   String
   title       String
@@ -91,7 +91,7 @@ model Upvote {
   userId      String
   user        User      @relation(fields: [userId], references: [id])
   watchlistId String
-  watchlist   Watchlist @relation(fields: [watchlistId], references: [id])
+  watchlist   Watchlist @relation("WatchlistUpvotes", fields: [watchlistId], references: [id], onDelete: Cascade)
 
   createdAt   DateTime  @default(now())
 

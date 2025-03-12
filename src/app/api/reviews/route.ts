@@ -7,32 +7,59 @@ import { authOptions } from "@/lib/auth";
 const prisma = new PrismaClient();
 
 export async function GET(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(request.url);
   const mediaType = searchParams.get("mediaType");
   const tmdbId = searchParams.get("tmdbId");
-
-  if (!mediaType || !tmdbId) {
-    return NextResponse.json(
-      { error: "Missing mediaType or tmdbId" },
-      { status: 400 }
-    );
-  }
+  const user = searchParams.get("user");
 
   try {
-    // fetch all reviews for this media
+    let whereClause = {};
+
+    // Case 1: Get current user's reviews for all media (My Reviews page)
+    if (!mediaType && !tmdbId) {
+      whereClause = { userId: session.user.id };
+    }
+    // Case 2: Get current user's review for specific media
+    else if (mediaType && tmdbId && user === "true") {
+      whereClause = {
+        userId: session.user.id,
+        mediaType,
+        tmdbId,
+      };
+    }
+    // Case 3: Get all reviews for specific media
+    else if (mediaType && tmdbId) {
+      whereClause = {
+        mediaType,
+        tmdbId,
+      };
+    } else {
+      return NextResponse.json(
+        { error: "Invalid query parameters" },
+        { status: 400 }
+      );
+    }
+
+    // Fetch reviews with the constructed where clause
     const reviews = await prisma.mediaReview.findMany({
-      where: { mediaType, tmdbId },
-      include: { user: true }, // includes user data
+      where: whereClause,
+      include: { user: true },
       orderBy: { createdAt: "desc" },
     });
 
-    // for each review, fetch the rating from MediaRating
+    // Add ratings to the reviews
     const reviewsWithRatings = await Promise.all(
       reviews.map(
         async (review: {
           userId: string;
           mediaType: string;
           tmdbId: string;
+          user: { id: string; email: string | null; username: string | null };
         }) => {
           const ratingRecord = await prisma.mediaRating.findUnique({
             where: {
@@ -51,6 +78,11 @@ export async function GET(request: Request) {
         }
       )
     );
+
+    // If requesting a single user review, return the first item or null
+    if (mediaType && tmdbId && user === "true") {
+      return NextResponse.json(reviewsWithRatings[0] || null);
+    }
 
     return NextResponse.json(reviewsWithRatings);
   } catch (error) {

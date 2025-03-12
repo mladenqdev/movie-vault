@@ -8,6 +8,8 @@ import ReviewModal from "@/app/components/ReviewModal";
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
 
+import { useUser } from "@/contexts/UserContext";
+
 // store { review, mediaDetail } together
 interface ReviewWithMedia {
   review: UserReview;
@@ -15,6 +17,8 @@ interface ReviewWithMedia {
 }
 
 export default function MyReviewsPage() {
+  const { user } = useUser();
+
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [reviewsWithMedia, setReviewsWithMedia] = useState<ReviewWithMedia[]>(
     []
@@ -29,7 +33,7 @@ export default function MyReviewsPage() {
   const fetchUserReviews = async (shouldReload: boolean = false) => {
     try {
       if (shouldReload) setLoading(true);
-      const res = await fetch("/api/my-reviews");
+      const res = await fetch("/api/reviews");
       if (!res.ok) throw new Error("Failed to fetch user reviews");
       const data = await res.json();
       setReviews(data);
@@ -114,6 +118,21 @@ export default function MyReviewsPage() {
     }
   };
 
+  async function handleDeleteReview(reviewId: string) {
+    try {
+      const res = await fetch(`/api/reviews/${reviewId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete review");
+      }
+      // remove from local state
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    } catch (err) {
+      console.error("Error deleting review:", err);
+    }
+  }
+
   if (loading) return <Loader />;
 
   if (reviews.length > 0 && reviewsWithMedia.length < reviews.length) {
@@ -172,20 +191,26 @@ export default function MyReviewsPage() {
         {filteredReviews.length === 0 ? (
           <p>No reviews found.</p>
         ) : (
-          <div className="space-y-4">
-            {filteredReviews.map(({ review, media }) => (
-              <ReviewMiniCard
-                key={review.id}
-                review={review}
-                mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
-                onClick={() => {
-                  setSelectedReview(review);
-                  setSelectedMedia(media);
-                }}
-                showPoster={true}
-                showMovieInfo={true}
-              />
-            ))}
+          <div className="space-y-6">
+            {filteredReviews.map(({ review, media }) => {
+              const isOwner = review.userId === user?.id;
+
+              return (
+                <ReviewMiniCard
+                  key={review.id}
+                  review={review}
+                  mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
+                  onClick={() => {
+                    setSelectedReview(review);
+                    setSelectedMedia(media);
+                  }}
+                  showPoster={true}
+                  showMovieInfo={true}
+                  onDelete={handleDeleteReview}
+                  isOwner={isOwner}
+                />
+              );
+            })}
           </div>
         )}
 

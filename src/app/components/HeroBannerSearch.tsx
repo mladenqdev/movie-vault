@@ -46,7 +46,7 @@ export default function HeroBannerSearch() {
   // skeleton
   if (loading) {
     return (
-      <div className="relative h-[350px] sm-h-[400px] w-full bg-gray-800 animate-pulse">
+      <div className="relative h-[350px] sm:h-[400px] w-full bg-gray-800 animate-pulse">
         <div className="absolute inset-0 bg-gray-700/70"></div>
         <div className="relative z-10 mx-auto max-w-[950px] px-4 py-16">
           <div className="h-10 w-2/3 bg-gray-600 mb-4 rounded"></div>
