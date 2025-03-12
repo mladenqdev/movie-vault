@@ -2,16 +2,12 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { SearchResult } from "@/types/SearchResult";
 
-import {
-  parseRatings,
-  isValidRating,
-  formatRating,
-} from "@/lib/helpers/ratings";
 import SearchIcon from "@/app/components/icons/SearchIcon";
 import Loader from "@/app/components/icons/Loader";
+
+import MediaCard from "@/app/components/MediaCard";
 
 const SearchResultsPage = () => {
   const searchParams = useSearchParams();
@@ -68,7 +64,7 @@ const SearchResultsPage = () => {
     router.push(`/protected/search?query=${encodeURIComponent(searchTerm)}`);
   };
 
-  const renderCards = (isMobile: boolean = false) => {
+  const renderCards = () => {
     if (loading) {
       return <Loader />;
     }
@@ -83,167 +79,9 @@ const SearchResultsPage = () => {
 
     return (
       <div className="flex flex-col space-y-4">
-        {filteredResults.map((item) => {
-          const title =
-            item.title || item.name || item.original_title || "Untitled";
-          const releaseDate =
-            item.release_date || item.first_air_date || item.year || "";
-          const overview = item.plot || item.overview || "";
-          const posterUrl = item.poster_path
-            ? `https://image.tmdb.org/t/p/w500/${item.poster_path}`
-            : "/images/no-poster.png";
-
-          const { imdb, tmdb, metacritic, rottenTomatoes } = parseRatings(
-            item.ratings
-          );
-
-          return (
-            <div
-              key={item.id}
-              className={`
-                relative
-                flex
-                items-start
-                gap-2 sm:gap-4
-                p-2 sm:p-4
-                rounded-lg
-                border border-gray-600
-                bg-[rgba(68,68,68,0.9)]
-                shadow-md
-                pr-20 sm:pr-24
-                overflow-hidden
-                transition-transform
-                duration-300
-                hover:scale-[1.02]
-                hover:shadow-xl
-                cursor-pointer`}
-              onClick={() =>
-                router.push(`/protected/${item.media_type}/${item.id}`)
-              }
-            >
-              {/* POSTER */}
-              <div
-                className={`relative ${
-                  isMobile ? "w-[70px] h-[105px]" : "w-[80px] h-[120px]"
-                } flex-shrink-0`}
-              >
-                <Image
-                  src={posterUrl}
-                  alt={title}
-                  fill
-                  className="object-cover rounded"
-                />
-              </div>
-
-              {/* TEXT CONTENT */}
-              <div className="flex-1">
-                <h2
-                  className={`${
-                    isMobile ? "text-base" : "text-lg"
-                  } font-bold mb-1 ellipsis-1`}
-                >
-                  {title}
-                </h2>
-                {releaseDate && (
-                  <p
-                    className={`${
-                      isMobile ? "text-xs" : "text-sm"
-                    } text-gray-300`}
-                  >
-                    {releaseDate}
-                  </p>
-                )}
-                <p
-                  className={`mt-2 ellipsis-3 ${
-                    isMobile ? "text-xs" : "text-sm"
-                  } text-gray-200`}
-                >
-                  {overview}
-                </p>
-              </div>
-
-              {/* RATINGS */}
-              {(imdb || tmdb || metacritic || rottenTomatoes) && (
-                <div
-                  className={`absolute ${
-                    isMobile ? "top-[2.5px] right-[3px]" : "top-2 right-2"
-                  } flex flex-col items-end space-y-1`}
-                >
-                  {imdb && (
-                    <div
-                      className={`flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 ${
-                        isMobile ? "min-w-[70px]" : "min-w-[80px]"
-                      }`}
-                    >
-                      <Image
-                        src="/images/imdb-logo.png"
-                        alt="IMDb"
-                        width={isMobile ? 15 : 20}
-                        height={isMobile ? 15 : 20}
-                        className="object-contain"
-                      />
-                      <span className="text-sm text-white">
-                        {formatRating(imdb)}
-                      </span>
-                    </div>
-                  )}
-                  {metacritic && (
-                    <div
-                      className={`flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 ${
-                        isMobile ? "min-w-[70px]" : "min-w-[80px]"
-                      }`}
-                    >
-                      <Image
-                        src="/images/metacritic-logo.png"
-                        alt="Metacritic"
-                        width={isMobile ? 15 : 20}
-                        height={isMobile ? 15 : 20}
-                        className="object-contain"
-                      />
-                      <span className="text-sm text-white">{metacritic}</span>
-                    </div>
-                  )}
-                  {tmdb && isValidRating(tmdb) && (
-                    <div
-                      className={`flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 ${
-                        isMobile ? "min-w-[70px]" : "min-w-[80px]"
-                      }`}
-                    >
-                      <Image
-                        src="/images/tmdb-logo.png"
-                        alt="TMDB"
-                        width={isMobile ? 15 : 20}
-                        height={isMobile ? 15 : 20}
-                        className="object-contain"
-                      />
-                      <span className="text-sm text-white">
-                        {formatRating(tmdb)}
-                      </span>
-                    </div>
-                  )}
-                  {rottenTomatoes && (
-                    <div
-                      className={`flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 ${
-                        isMobile ? "min-w-[70px]" : "min-w-[80px]"
-                      }`}
-                    >
-                      <Image
-                        src="/images/rotten-logo.png"
-                        alt="Rotten Tomatoes"
-                        width={isMobile ? 15 : 20}
-                        height={isMobile ? 15 : 20}
-                        className="object-contain"
-                      />
-                      <span className="text-[14px] sm:text-sm text-white">
-                        {rottenTomatoes}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {filteredResults.map((item) => (
+          <MediaCard key={item.id} result={item} />
+        ))}
       </div>
     );
   };
@@ -357,7 +195,7 @@ const SearchResultsPage = () => {
               TV Shows
             </button>
           </div>
-          {renderCards(true)}
+          {renderCards()}
         </div>
       </div>
     </div>
