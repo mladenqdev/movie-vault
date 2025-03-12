@@ -19,6 +19,7 @@ model User {
 
   reviews MediaReview[]
   discussionMessages DiscussionMessage[]
+  upvotes Upvote[]
 }
 
 model MediaRating {
@@ -57,5 +58,43 @@ model DiscussionMessage {
   edited    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Watchlist {
+  id          String            @id @default(uuid())
+  userId      String
+  title       String
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  lastUpdated DateTime?
+
+  upvotes     Upvote[]
+  mediaItems  WatchlistMedia[]
+}
+
+model WatchlistMedia {
+  id          String    @id @default(uuid())
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id])
+  tmdbId      String
+  mediaType   String
+  title       String
+  posterPath  String
+  overview    String?
+  ratings     Json?
+  released    String?
+}
+
+model Upvote {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id])
+
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, watchlistId])
 }
 

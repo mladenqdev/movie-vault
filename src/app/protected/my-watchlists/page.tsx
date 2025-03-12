@@ -1,0 +1,261 @@
+"use client";
+
+import { useEffect, useState, FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import Loader from "@/app/components/icons/Loader";
+import { Watchlist } from "@/types/Watchlist";
+
+export default function MyWatchlistsPage() {
+  const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+
+  // Form fields for new watchlist
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const router = useRouter();
+
+  useEffect(() => {
+    async function fetchWatchlists() {
+      setLoading(true);
+      const res = await fetch("/api/watchlists");
+      if (res.ok) {
+        const data: Watchlist[] = await res.json();
+        setWatchlists(data);
+      } else {
+        console.error("Failed to fetch watchlists");
+      }
+      setLoading(false);
+    }
+    fetchWatchlists();
+  }, []);
+
+  // Opens the modal
+  function handleOpenModal() {
+    setShowModal(true);
+  }
+
+  // Closes the modal and resets form
+  function handleCloseModal() {
+    setShowModal(false);
+    setTitle("");
+    setDescription("");
+  }
+
+  // Submits the form to create a new watchlist
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) {
+      alert("Title is required");
+      return;
+    }
+    setCreating(true);
+
+    try {
+      const res = await fetch("/api/watchlists", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to create watchlist");
+      }
+      const newWatchlist = await res.json();
+      // Update local state: append the new watchlist to the existing array
+      if (!("mediaItems" in newWatchlist)) {
+        newWatchlist.mediaItems = [];
+      }
+      setWatchlists((prev) => [...prev, newWatchlist]);
+      // Close the modal
+      handleCloseModal();
+    } catch (error) {
+      console.error("Error creating watchlist:", error);
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  // Delete watchlist
+  async function handleDeleteWatchlist(watchlistId: string) {
+    try {
+      const res = await fetch(`/api/watchlists/${watchlistId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete watchlist");
+      }
+      // Remove from local state
+      setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
+    } catch (error) {
+      console.error("Error deleting watchlist:", error);
+    }
+  }
+
+  if (loading) return <Loader />;
+
+  return (
+    <div
+      style={{
+        backgroundImage: "url('/images/search-cover.jpg')",
+      }}
+      className="
+      min-h-[calc(100vh-71.5px)]
+      text-white
+      pb-8
+      pt-0
+      bg-cover
+      bg-center
+      relative
+    "
+    >
+      {/* OVERLAY */}
+      <div className="absolute inset-0 bg-black opacity-80" />
+      <div className="text-white max-w-[970px] mx-auto px-[10px] py-8 z-[9] relative">
+        {/* Header row: title on left, create button on right */}
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-2xl font-semibold">Personal Watchlists</h1>
+          <button
+            onClick={handleOpenModal}
+            className="bg-blue-600 text-white px-4 py-2 rounded"
+          >
+            Create New Watchlist
+          </button>
+        </div>
+
+        {/* If no watchlists */}
+        {watchlists.length === 0 ? (
+          <p>You have no watchlists yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 justify-items-stretch">
+            {watchlists.map((watchlist) => (
+              <div
+                key={watchlist.id}
+                // Entire card is clickable except for the delete button
+                onClick={() =>
+                  router.push(`/protected/watchlists/${watchlist.id}`)
+                }
+                className="
+                        relative
+                        w-full
+                        p-4
+                        bg-[rgba(68,68,68,0.9)]
+                        opacity-80
+                        rounded
+                        shadow-md
+                        transition-all
+                        hover:scale-[1.02]
+                        hover:opacity-100
+                        hover:shadow-lg
+                        cursor-pointer
+                    "
+              >
+                {/* Top row: left (title+desc), right (# items + upvotes) */}
+                <div className="flex items-center justify-between mb-2">
+                  {/* Left side: Title & Description */}
+                  <div className="mr-4">
+                    <h2 className="text-lg font-bold mb-1">
+                      {watchlist.title}
+                    </h2>
+                    {watchlist.description && (
+                      <p className="text-sm text-gray-300">
+                        {watchlist.description}
+                      </p>
+                    )}
+                  </div>
+                  {/* Right side: # items & upvotes */}
+                  <div className="ml-4">
+                    <h2 className="text-lg font-bold mb-1">
+                      {watchlist.mediaItems.length}{" "}
+                      {watchlist.mediaItems.length > 1 ? "items" : "item"}
+                    </h2>
+                    <p className="text-sm text-gray-300">0 upvotes</p>
+                  </div>
+                </div>
+
+                {/* Bottom center: Delete button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteWatchlist(watchlist.id);
+                  }}
+                  className="
+                        absolute
+                        bottom-[-11px]
+                        sm:bottom-[-10px]
+                        left-1/2
+                        -translate-x-1/2
+                        bg-black
+                        text-white
+                        text-[12px]    
+                        sm:text-sm
+                        rounded
+                        px-1
+                        py-0.5
+                        sm:px-2
+                        sm:py-1
+                        hover:bg-red-600
+                        border
+                        border-white
+                        "
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Modal for creating new watchlist */}
+        {showModal && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4"
+            onClick={handleCloseModal}
+          >
+            <div
+              className="relative w-full max-w-md bg-gray-900 p-4 rounded shadow-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={handleCloseModal}
+                className="absolute top-2 right-2 text-gray-400 hover:text-gray-200 text-2xl"
+              >
+                &times;
+              </button>
+              <h2 className="text-xl font-bold mb-4">Create New Watchlist</h2>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block mb-1">Title</label>
+                  <input
+                    type="text"
+                    className="w-full p-2 bg-gray-700 text-white rounded"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="My Awesome Watchlist"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1">Description (optional)</label>
+                  <textarea
+                    className="w-full p-2 bg-gray-700 text-white rounded"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Optional description..."
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="bg-blue-600 text-white px-4 py-2 rounded"
+                  disabled={creating}
+                >
+                  {creating ? <Loader /> : "Create"}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
