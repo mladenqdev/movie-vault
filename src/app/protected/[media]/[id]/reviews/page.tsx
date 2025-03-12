@@ -75,7 +75,7 @@ export default function ReviewsPage() {
       className="text-whitepy-8 min-h-[calc(100vh-71.5px)] bg-cover bg-center relative"
     >
       {/* OVERLAY */}
-      <div className="absolute inset-0 bg-black opacity-70" />
+      <div className="absolute inset-0 bg-black opacity-80" />
 
       <div className="max-w-[970px] mx-auto px-[10px] py-6 relative z-10 opacity-90">
         {/* Top section: movie/tv name, year, poster that links back */}
