@@ -106,12 +106,11 @@ const DetailPage = () => {
   }, [media, id, fetchAvgRating]);
 
   // fetch user review
-
   const fetchUserReview = useCallback(async () => {
     try {
       setReviewLoading(true);
       const res = await fetch(
-        `/api/reviews/review?mediaType=${media}&tmdbId=${id}`
+        `/api/reviews?mediaType=${media}&tmdbId=${id}&user=true`
       );
       if (res.ok) {
         const review = await res.json();

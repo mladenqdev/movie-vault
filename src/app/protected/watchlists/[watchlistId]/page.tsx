@@ -12,9 +12,14 @@ import { SearchResult } from "@/types/SearchResult";
 
 import MediaCard from "@/app/components/MediaCard";
 
+import { useUser } from "@/contexts/UserContext";
+import { useNotification } from "@/contexts/NotificationContext";
+
 import { watchlistToSearchResult } from "@/lib/helpers/typeConversion";
 
 export default function SingleWatchlistPage() {
+  const { user } = useUser();
+  const { showNotification } = useNotification();
   const { watchlistId } = useParams() as { watchlistId: string };
 
   // Watchlist state
@@ -113,7 +118,6 @@ export default function SingleWatchlistPage() {
       (wm) => wm.tmdbId === String(item.id)
     );
 
-    console.log("ITEM", item, "watchlistitems", watchlist.mediaItems);
     if (!foundItem) {
       console.warn("Item not found in watchlist:", item.id);
       return;
@@ -137,6 +141,10 @@ export default function SingleWatchlistPage() {
           ...prev,
           mediaItems: prev.mediaItems.filter((wm) => wm.id !== foundItem.id),
         };
+      });
+      showNotification({
+        message: "Media deleted successfully!",
+        type: "success",
       });
     } catch (error) {
       console.error("Error deleting watchlist item:", error);
@@ -184,6 +192,10 @@ export default function SingleWatchlistPage() {
       // Clear search input and dropdown
       setSearchTerm("");
       setSearchResults([]);
+      showNotification({
+        message: "Media successfully added to watchlist!",
+        type: "success",
+      });
     } catch (err) {
       console.error("Error adding item:", err);
     }
@@ -195,15 +207,17 @@ export default function SingleWatchlistPage() {
       return <p>No items in this watchlist yet.</p>;
     }
     return (
-      <div className="space-y-6 sm:space-y-4">
+      <div className="space-y-6 sm:space-y-6">
         {watchlist.mediaItems.map((item) => {
           const converted = watchlistToSearchResult(item);
+          const isOwner = watchlist.userId === user?.id;
           return (
             <MediaCard
               key={item.id}
               result={converted}
               showDeleteButton={true}
               onDelete={handleDelete}
+              isOwner={isOwner}
             />
           );
         })}

@@ -8,6 +8,7 @@ const prisma = new PrismaClient();
 export async function POST(request: Request, context: unknown) {
   const { params } = context as { params: { watchlistId: string } };
   const { watchlistId } = await Promise.resolve(params);
+
   const session = await getServerSession(authOptions);
   if (!session || !session.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

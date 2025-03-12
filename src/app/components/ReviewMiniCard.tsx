@@ -14,6 +14,8 @@ interface ReviewMiniCardProps {
   onClick?: (review: UserReview) => void;
   showPoster?: boolean;
   showMovieInfo?: boolean;
+  onDelete: (reviewId: string) => void;
+  isOwner?: boolean;
 }
 
 const ReviewMiniCard = ({
@@ -22,6 +24,8 @@ const ReviewMiniCard = ({
   onClick,
   showPoster = false,
   showMovieInfo = false,
+  onDelete,
+  isOwner,
 }: ReviewMiniCardProps) => {
   const router = useRouter();
 
@@ -44,6 +48,12 @@ const ReviewMiniCard = ({
     ? mediaDetail.release_date.slice(0, 4)
     : mediaDetail.year;
 
+  function handleDeleteClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    onDelete(review.id);
+  }
+
   return (
     <div
       onClick={handleCardClick}
@@ -55,14 +65,41 @@ const ReviewMiniCard = ({
         border border-gray-600
         bg-[rgba(68,68,68,0.9)]
         shadow-md
-        overflow-hidden
         transition-transform
         duration-300
         hover:scale-[1.02]
         hover:shadow-xl
         cursor-pointer
+        relative
       "
     >
+      {isOwner && (
+        <button
+          onClick={handleDeleteClick}
+          className="
+            absolute
+            bottom-[-16px]
+            sm:bottom-[-17px]
+            left-1/2
+            -translate-x-1/2
+            bg-black
+            text-white
+            text-[12px]
+            sm:text-sm
+            rounded
+            px-1
+            py-0.5
+            sm:px-2
+            sm:py-1
+            hover:bg-red-600
+            z-10
+            border
+            border-white
+          "
+        >
+          Delete
+        </button>
+      )}
       {/* Left side: Review Title + (optionally) Movie Info or Author */}
       <div>
         <h2 className="text-xl font-bold">{review.title}</h2>
