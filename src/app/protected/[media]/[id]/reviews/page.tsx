@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Loader from "@/app/components/icons/Loader";
 
+import { useUser } from "@/contexts/UserContext";
+
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
 
@@ -13,6 +15,7 @@ import ReviewMiniCard from "@/app/components/ReviewMiniCard";
 export default function ReviewsPage() {
   const { media, id } = useParams() as { media: string; id: string };
   const router = useRouter();
+  const { user } = useUser();
 
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [mediaDetail, setMediaDetail] = useState<MediaDetail | null>(null);
@@ -47,6 +50,21 @@ export default function ReviewsPage() {
     fetchData();
   }, [media, id]);
 
+  async function handleDeleteReview(reviewId: string) {
+    try {
+      const res = await fetch(`/api/reviews/${reviewId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete review");
+      }
+      // remove from local state
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    } catch (err) {
+      console.error("Error deleting review:", err);
+    }
+  }
+
   if (loading) return <Loader />;
 
   if (!mediaDetail) {
@@ -66,11 +84,14 @@ export default function ReviewsPage() {
   const posterUrl = mediaDetail.poster_path
     ? `https://image.tmdb.org/t/p/w500/${mediaDetail.poster_path}`
     : "/images/no-poster.png";
+  const backdropUrl = mediaDetail.backdrop_path
+    ? `https://image.tmdb.org/t/p/original/${mediaDetail.backdrop_path}`
+    : "/images/search-cover.jpg";
 
   return (
     <div
       style={{
-        backgroundImage: "url('/images/search-cover.jpg')",
+        backgroundImage: `url(${backdropUrl})`,
       }}
       className="text-whitepy-8 min-h-[calc(100vh-71.5px)] bg-cover bg-center relative"
     >
@@ -104,15 +125,21 @@ export default function ReviewsPage() {
         {reviews.length === 0 ? (
           <p>No reviews found.</p>
         ) : (
-          <div className="space-y-4">
-            {reviews.map((review) => (
-              <ReviewMiniCard
-                key={review.id}
-                review={review}
-                mediaDetail={mediaDetail}
-                onClick={(review) => setSelectedReview(review)}
-              />
-            ))}
+          <div className="space-y-6">
+            {reviews.map((review) => {
+              const isOwner = review.userId === user?.id;
+
+              return (
+                <ReviewMiniCard
+                  key={review.id}
+                  review={review}
+                  mediaDetail={mediaDetail}
+                  onClick={(review) => setSelectedReview(review)}
+                  onDelete={handleDeleteReview}
+                  isOwner={isOwner}
+                />
+              );
+            })}
           </div>
         )}
 
