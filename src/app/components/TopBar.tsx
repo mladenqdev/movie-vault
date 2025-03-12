@@ -52,10 +52,10 @@ export default function TopBar() {
             My Reviews
           </button>
           <button
-            onClick={() => console.log("Watchlists")}
+            onClick={() => router.push("/protected/my-watchlists")}
             className="hover:text-gray-300"
           >
-            Watchlists
+            My Watchlists
           </button>
 
           {/* Divider */}
@@ -169,12 +169,12 @@ export default function TopBar() {
           </button>
           <button
             onClick={() => {
-              console.log("Watchlists");
+              router.push("/protected/my-watchlists");
               handleMenuToggle();
             }}
             className="hover:text-gray-300"
           >
-            Watchlists
+            My Watchlists
           </button>
 
           {/* Divider */}

@@ -133,68 +133,86 @@ export default function MyReviewsPage() {
   });
 
   return (
-    <div className="text-white max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between  mb-8">
-        <h1 className="text-2xl font-semibold">My Reviews</h1>
-        {reviewsWithMedia?.length > 1 && (
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search reviews..."
-            className="
+    <div
+      style={{
+        backgroundImage: "url('/images/search-cover.jpg')",
+      }}
+      className="
+    min-h-[calc(100vh-71.5px)]
+    text-white
+    pb-8
+    pt-0
+    bg-cover
+    bg-center
+    relative
+  "
+    >
+      {/* OVERLAY */}
+      <div className="absolute inset-0 bg-black opacity-80" />
+
+      <div className="text-white max-w-[970px] mx-auto px-[10px] py-8 z-[9] relative">
+        <div className="flex items-center justify-between  mb-8">
+          <h1 className="text-2xl font-semibold">My Reviews</h1>
+          {reviewsWithMedia?.length > 1 && (
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search reviews..."
+              className="
               p-2 text-sm
               bg-gray-700 text-white
               rounded-full
               border border-gray-600
               focus:outline-none focus:ring-0
             "
+            />
+          )}
+        </div>
+        {filteredReviews.length === 0 ? (
+          <p>No reviews found.</p>
+        ) : (
+          <div className="space-y-4">
+            {filteredReviews.map(({ review, media }) => (
+              <ReviewMiniCard
+                key={review.id}
+                review={review}
+                mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
+                onClick={() => {
+                  setSelectedReview(review);
+                  setSelectedMedia(media);
+                }}
+                showPoster={true}
+                showMovieInfo={true}
+              />
+            ))}
+          </div>
+        )}
+
+        {selectedReview && (
+          <ReviewModal
+            mediaTitle={selectedMedia?.title || ""}
+            releaseYear={
+              selectedMedia?.release_date
+                ? selectedMedia.release_date.slice(0, 4)
+                : selectedMedia?.year
+            }
+            mediaType={selectedReview.mediaType}
+            tmdbId={selectedReview.tmdbId}
+            onClose={() => {
+              setSelectedReview(null);
+              setSelectedMedia(null);
+            }}
+            onSave={handleReviewSave}
+            initialReview={{
+              title: selectedReview.title,
+              content: selectedReview.content ?? "",
+            }}
+            initialRating={selectedReview.rating}
+            callbackFunc={fetchUserReviews}
           />
         )}
       </div>
-      {filteredReviews.length === 0 ? (
-        <p>No reviews found.</p>
-      ) : (
-        <div className="space-y-4">
-          {filteredReviews.map(({ review, media }) => (
-            <ReviewMiniCard
-              key={review.id}
-              review={review}
-              mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
-              onClick={() => {
-                setSelectedReview(review);
-                setSelectedMedia(media);
-              }}
-              showPoster={true}
-              showMovieInfo={true}
-            />
-          ))}
-        </div>
-      )}
-
-      {selectedReview && (
-        <ReviewModal
-          mediaTitle={selectedMedia?.title || ""}
-          releaseYear={
-            selectedMedia?.release_date
-              ? selectedMedia.release_date.slice(0, 4)
-              : selectedMedia?.year
-          }
-          mediaType={selectedReview.mediaType}
-          tmdbId={selectedReview.tmdbId}
-          onClose={() => {
-            setSelectedReview(null);
-            setSelectedMedia(null);
-          }}
-          onSave={handleReviewSave}
-          initialReview={{
-            title: selectedReview.title,
-            content: selectedReview.content ?? "",
-          }}
-          initialRating={selectedReview.rating}
-          callbackFunc={fetchUserReviews}
-        />
-      )}
     </div>
   );
 }
