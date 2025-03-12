@@ -15,11 +15,13 @@ import { formatRuntime } from "@/lib/helpers/formatting";
 
 import { MediaDetail } from "@/types/MediaDetail";
 import ReviewModal from "@/app/components/ReviewModal";
+import AddToWatchlistModal from "@/app/components/AddToWatchlistModal";
 import MediaRating from "@/app/components/MediaRating";
 
 const DetailPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
   const [data, setData] = useState<MediaDetail | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -381,10 +383,12 @@ const DetailPage = () => {
               ) : (
                 <button
                   onClick={() => setShowReview(true)}
-                  className="flex items-center justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
+                  className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
                 >
-                  <span className="text-xl relative bottom-[1.5px]">+</span>
+                  {!userReview && (
+                    <span className="text-xl relative bottom-[1.5px]">+</span>
+                  )}
                   <span>{userReview ? "Edit" : "Add"} Review</span>
                 </button>
               )}
@@ -393,16 +397,24 @@ const DetailPage = () => {
               ) : (
                 <Link
                   href={`/protected/${media}/${id}/reviews`}
-                  className="flex items-center justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
+                  className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
                 >
                   All Reviews
                 </Link>
               )}
 
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
+    duration-300 hover:border-white rounded"
+              >
+                <span>Add to Watchlist</span>
+              </button>
+
               <Link
                 href={`/protected/${media}/${id}/discussion`}
-                className="flex items-center justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
+                className="flex items-center h-[34px] justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
               >
                 Discussion Board
@@ -463,6 +475,20 @@ const DetailPage = () => {
           initialReview={userReview ?? undefined}
           initialRating={userMediaRating}
           callbackFunc={fetchAvgRating}
+        />
+      )}
+
+      {showAddModal && (
+        <AddToWatchlistModal
+          isOpen={showAddModal}
+          mediaType={media}
+          onClose={() => setShowAddModal(false)}
+          tmdbId={id}
+          title={displayTitle}
+          posterPath={posterUrl}
+          overview={data.overview || ""}
+          released={releaseYear}
+          ratings={data.ratings}
         />
       )}
     </div>
