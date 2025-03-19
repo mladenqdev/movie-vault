@@ -161,7 +161,20 @@ export default function AddToWatchlistModal({
                 <div className="mt-4">
                   <button
                     onClick={() => setShowCreateForm(true)}
-                    className="text-blue-400 hover:underline"
+                    className="
+                      bg-gray-200 
+                      text-black 
+                      rounded-full 
+                      px-4 
+                      py-1.5 
+                      hover:bg-[#444]
+                      hover:text-white 
+                      transition-colors 
+                      duration-300 
+                      ease-in-out
+                      w-full
+                      text-center
+                    "
                   >
                     Create a new Watchlist
                   </button>
@@ -174,7 +187,19 @@ export default function AddToWatchlistModal({
                     You have no watchlists.
                     <button
                       onClick={() => setShowCreateForm(true)}
-                      className="ml-2 text-blue-400 hover:underline"
+                      className="
+                        bg-gray-200 
+                        text-black 
+                        rounded-full 
+                        px-4 
+                        py-1.5 
+                        hover:bg-[#444]
+                        hover:text-white 
+                        transition-colors 
+                        duration-300 
+                        ease-in-out
+                        ml-2
+                      "
                     >
                       Create a Watchlist
                     </button>
@@ -207,7 +232,22 @@ export default function AddToWatchlistModal({
                     <div className="flex justify-between">
                       <button
                         type="submit"
-                        className="bg-blue-600 text-white px-4 py-2 rounded mr-4"
+                        className="
+                          bg-gray-200 
+                          text-black 
+                          rounded-full 
+                          px-4 
+                          py-1.5 
+                          hover:bg-[#444]
+                          hover:text-white 
+                          transition-colors 
+                          duration-300 
+                          ease-in-out
+                          disabled:opacity-50
+                          disabled:hover:bg-gray-200
+                          disabled:hover:text-black
+                          mr-4
+                        "
                         disabled={creating}
                       >
                         {creating || adding ? <Loader /> : "Create and Add"}
