@@ -112,16 +112,27 @@ export default function LoginPage() {
         <div className="flex items-center justify-between mt-6">
           <button
             type="submit"
-            className="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-4 
+              py-1.5 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+            "
           >
             Sign In
           </button>
           <button
             type="button"
             onClick={handleRegister}
-            className="text-blue-600 hover:underline ml-4"
+            className="text-gray-400 hover:underline"
           >
-            Register
+            Register Form
           </button>
         </div>
       </form>
