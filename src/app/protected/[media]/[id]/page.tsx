@@ -391,17 +391,13 @@ const DetailPage = () => {
                   <span>{userReview ? "Edit" : "Add"} Review</span>
                 </button>
               )}
-              {reviewLoading ? (
-                <Loader />
-              ) : (
-                <Link
-                  href={`/protected/${media}/${id}/reviews`}
-                  className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
+              <Link
+                href={`/protected/${media}/${id}/reviews`}
+                className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
     duration-300 hover:border-white rounded"
-                >
-                  All Reviews
-                </Link>
-              )}
+              >
+                All Reviews
+              </Link>
 
               <button
                 onClick={() => setShowAddModal(true)}

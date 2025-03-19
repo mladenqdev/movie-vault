@@ -64,10 +64,6 @@ const MediaCard: React.FC<MediaCardProps> = ({
     result.ratings
   );
 
-  // const handleClick = () => {
-  //   router.push(`/protected/${mediaType}/${result.id}`);
-  // };
-
   // Handle delete click => stop card click
   function handleDeleteClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -80,7 +76,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
       <div
         key={result.id}
         className={`
-        relative flex items-start gap-2 sm:gap-4 p-2 sm:p-4
+        relative flex w-full items-start gap-2 sm:gap-4 p-2 sm:p-4
         rounded-lg border border-gray-600 bg-[rgba(68,68,68,0.9)]
         shadow-md pr-20 sm:pr-24 transition-transform
         duration-300 hover:scale-[1.02] hover:shadow-xl cursor-pointer
