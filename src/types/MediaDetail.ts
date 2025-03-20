@@ -48,6 +48,8 @@ export interface MediaDetail {
   homepage?: string;
   rated?: string;
   genres?: Array<string>;
+  cast?: string;
+  writer?: string;
   countries?: Array<string>;
   popularity?: number;
   vote_average?: number;
