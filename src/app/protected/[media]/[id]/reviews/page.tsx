@@ -22,6 +22,7 @@ export default function ReviewsPage() {
   const [loading, setLoading] = useState(true);
 
   const [selectedReview, setSelectedReview] = useState<UserReview | null>(null);
+  const [upvotingReviewId, setUpvotingReviewId] = useState<string | null>(null);
 
   // fetch Media Detail + Reviews
   useEffect(() => {
@@ -62,6 +63,49 @@ export default function ReviewsPage() {
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     } catch (err) {
       console.error("Error deleting review:", err);
+    }
+  }
+
+  async function handleUpvote(reviewId: string) {
+    setUpvotingReviewId(reviewId);
+    try {
+      // 1) Call the upvote endpoint
+      const res = await fetch(`/api/upvotes`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          targetType: "review",
+          targetId: reviewId,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error("Failed to upvote review");
+      }
+
+      setReviews((prev) =>
+        prev.map((rev) => {
+          if (rev.id === reviewId) {
+            // Only update if current user hasn't upvoted yet.
+            if (!rev.upvotes.some((upvote) => upvote.userId === user?.id)) {
+              return {
+                ...rev,
+                // Add a new upvote object for the current user.
+                upvotes: [
+                  ...rev.upvotes,
+                  { id: "temp", userId: user?.id || "", reviewId: rev.id },
+                ],
+              };
+            }
+          }
+          return rev;
+        })
+      );
+    } catch (error) {
+      console.error("Error upvoting watchlist:", error);
+    } finally {
+      setUpvotingReviewId(null);
     }
   }
 
@@ -137,6 +181,8 @@ export default function ReviewsPage() {
                   onClick={(review) => setSelectedReview(review)}
                   onDelete={handleDeleteReview}
                   isOwner={isOwner}
+                  onUpvote={handleUpvote}
+                  upvotingReviewId={upvotingReviewId}
                 />
               );
             })}
