@@ -16,6 +16,42 @@ import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 import { watchlistToSearchResult } from "@/lib/helpers/typeConversion";
+import { isOlderThanMonth } from "@/lib/helpers/dateUtils";
+
+async function refreshWatchlistItems(watchlist: Watchlist) {
+  // For each media item in watchlist
+  const updatedItems = await Promise.all(
+    watchlist.mediaItems.map(async (item) => {
+      // Use existing endpoint to get fresh data
+      const response = await fetch(
+        `/api/media/${item.mediaType}/${item.tmdbId}`
+      );
+      const freshData = await response.json();
+
+      return {
+        ...item,
+        title: freshData.title || item.title,
+        overview: freshData.overview || item.overview,
+        posterPath: freshData.poster_path
+          ? `https://image.tmdb.org/t/p/w500/${freshData.poster_path}`
+          : item.posterPath,
+        ratings: freshData.ratings || item.ratings,
+      };
+    })
+  );
+
+  // Update watchlist with fresh data
+  const response = await fetch(`/api/watchlists/${watchlist.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      mediaItems: updatedItems,
+      lastUpdated: new Date(),
+    }),
+  });
+
+  return response.json();
+}
 
 export default function SingleWatchlistPage() {
   const { user } = useUser();
@@ -43,8 +79,17 @@ export default function SingleWatchlistPage() {
       if (!res.ok) {
         throw new Error("Failed to fetch watchlist");
       }
-      const data: Watchlist = await res.json();
+      const { data } = await res.json();
       setWatchlist(data);
+
+      // Check if data is stale and needs refresh
+      if (
+        isOlderThanMonth(data.lastUpdated ? new Date(data.lastUpdated) : null)
+      ) {
+        // Update in background
+        const { data: updatedData } = await refreshWatchlistItems(data);
+        setWatchlist(updatedData);
+      }
     } catch (error) {
       console.error("Error fetching watchlist:", error);
     } finally {
@@ -186,7 +231,7 @@ export default function SingleWatchlistPage() {
 
       // Instead of reloading the whole watchlist, update local state
       setWatchlist((prev) =>
-        prev ? { ...prev, mediaItems: [...prev.mediaItems, newItem] } : prev
+        prev ? { ...prev, mediaItems: [newItem, ...prev.mediaItems] } : prev
       );
 
       // Clear search input and dropdown
