@@ -45,7 +45,7 @@ const MediaRating = ({
             filled={userRating > 0}
             className="w-4.5 h-4.5 text-white"
           />
-          <span className="font-semibold">{userRating}/10</span>
+          <span className="font-semibold">{userRating.toFixed(1)}/10</span>
         </div>
       </div>
     );

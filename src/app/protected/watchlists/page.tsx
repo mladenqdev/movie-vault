@@ -67,8 +67,15 @@ export default function AllWatchlistsPage() {
     setUpvotingWatchlistId(watchlistId);
     try {
       // 1) Call the upvote endpoint
-      const res = await fetch(`/api/watchlists/${watchlistId}/upvote`, {
+      const res = await fetch(`/api/upvotes`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          targetType: "watchlist",
+          targetId: watchlistId,
+        }),
       });
       if (!res.ok) {
         throw new Error("Failed to upvote watchlist");

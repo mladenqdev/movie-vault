@@ -42,6 +42,7 @@ model MediaReview {
   tmdbId    String
   title     String
   content   String?
+  upvotes   Upvote[] @relation("ReviewUpvotes")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -84,17 +85,20 @@ model WatchlistMedia {
   overview    String?
   ratings     Json?
   released    String?
+  createdAt  DateTime  @default(now())
 }
 
 model Upvote {
-  id          String    @id @default(uuid())
+  id          String       @id @default(uuid())
   userId      String
-  user        User      @relation(fields: [userId], references: [id])
-  watchlistId String
-  watchlist   Watchlist @relation("WatchlistUpvotes", fields: [watchlistId], references: [id], onDelete: Cascade)
-
-  createdAt   DateTime  @default(now())
+  user        User        @relation(fields: [userId], references: [id])
+  watchlistId String?
+  watchlist   Watchlist?  @relation("WatchlistUpvotes", fields: [watchlistId], references: [id], onDelete: Cascade)
+  reviewId    String?
+  review      MediaReview? @relation("ReviewUpvotes", fields: [reviewId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
 
   @@unique([userId, watchlistId])
+  @@unique([userId, reviewId])
 }
 

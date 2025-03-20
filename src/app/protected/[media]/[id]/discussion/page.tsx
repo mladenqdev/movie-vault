@@ -335,7 +335,19 @@ export default function DiscussionPage() {
           />
           <button
             type="submit"
-            className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded self-start"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-4 
+              py-1.5 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+              self-start
+            "
           >
             Post Message
           </button>
@@ -347,7 +359,21 @@ export default function DiscussionPage() {
           <button
             onClick={() => setPage((p) => Math.max(p - 1, 1))}
             disabled={page <= 1}
-            className="bg-gray-700 px-2 py-1 rounded disabled:opacity-50"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-3 
+              py-1 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+              disabled:opacity-50
+              disabled:hover:bg-gray-200
+              disabled:hover:text-black
+            "
           >
             Prev
           </button>
@@ -361,7 +387,21 @@ export default function DiscussionPage() {
           <button
             onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
             disabled={page >= totalPages}
-            className="bg-gray-700 px-2 py-1 rounded disabled:opacity-50"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-3 
+              py-1 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+              disabled:opacity-50
+              disabled:hover:bg-gray-200
+              disabled:hover:text-black
+            "
           >
             Next
           </button>
