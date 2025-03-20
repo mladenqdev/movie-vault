@@ -84,7 +84,7 @@ model WatchlistMedia {
   overview    String?
   ratings     Json?
   released    String?
-  created_at  DateTime  @default(now()) @map("createdAt")
+  createdAt  DateTime  @default(now())
 }
 
 model Upvote {

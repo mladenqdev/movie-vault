@@ -1,6 +1,6 @@
 // app/api/watchlists/[watchlistId]/items/route.ts
 import { NextResponse } from "next/server";
-import { PrismaClient, Prisma } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { WatchlistMedia } from "@/types/Watchlist";
@@ -24,7 +24,7 @@ export async function GET(request: Request, context: unknown) {
       include: {
         mediaItems: {
           orderBy: {
-            createdAt: Prisma.SortOrder.desc,
+            createdAt: "desc",
           },
         },
         upvotes: true,
@@ -208,7 +208,7 @@ export async function PUT(request: Request, context: unknown) {
       include: {
         mediaItems: {
           orderBy: {
-            createdAt: Prisma.SortOrder.desc,
+            createdAt: "desc",
           },
         },
         upvotes: true,
