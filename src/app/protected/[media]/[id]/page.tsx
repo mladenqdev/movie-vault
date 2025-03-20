@@ -218,9 +218,9 @@ const DetailPage = () => {
         style={{ backgroundImage: `url('${backdropUrl}')` }}
       >
         <div className="absolute inset-0 bg-black opacity-80"></div>
-        <div className="relative z-10 max-w-5xl mx-auto px-4 py-8 flex flex-col sm:flex-row gap-4">
+        <div className="relative z-10 max-w-[970px] mx-auto px-[10px] py-6 sm:py-8 flex flex-col sm:flex-row gap-4">
           {/* Poster */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 hidden justify-center sm:flex">
             <Image
               src={posterUrl}
               alt={displayTitle}
@@ -231,196 +231,238 @@ const DetailPage = () => {
           </div>
 
           {/* Details */}
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold">
-              {" "}
-              {displayTitle}
-              {releaseYear ? ` (${releaseYear})` : ""}
-            </h1>
-            <div className="flex items-center space-x-2 text-sm text-gray-300 mt-2">
-              {rated && rated !== "N/A" && (
-                <span className="inline-block bg-white text-black px-2 py-0.5 rounded text-sm font-semibold">
-                  {rated}
-                </span>
-              )}
+          <div className="flex-1 flex flex-col min-h-[450px]">
+            {/* Top content wrapper */}
+            <div className="flex-1">
+              <h1 className="text-3xl font-bold text-center sm:text-left">
+                {displayTitle}
+                {releaseYear ? ` (${releaseYear})` : ""}
+              </h1>
+              <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2 sm:gap-0 sm:space-x-2 text-sm text-gray-300 mt-2">
+                {rated && rated !== "N/A" && (
+                  <span className="inline-block bg-white text-black px-2 py-0.5 rounded text-sm font-semibold">
+                    {rated}
+                  </span>
+                )}
 
-              {released && <span>{released}</span>}
+                {released && <span>{released}</span>}
 
-              {released && (genres || runtime) && (
-                <span className="text-gray-200">•</span>
-              )}
+                {released && (genres || runtime) && (
+                  <span className="hidden sm:inline text-gray-200">•</span>
+                )}
 
-              {countries && <span>{countries}</span>}
+                {countries && <span>{countries}</span>}
 
-              {countries && <span className="text-gray-200">•</span>}
+                {countries && (
+                  <span className="hidden sm:inline text-gray-200">•</span>
+                )}
 
-              {genres && <span>{genres}</span>}
+                {genres && <span>{genres}</span>}
 
-              {genres && runtime && <span className="text-gray-200">•</span>}
+                {genres && runtime && (
+                  <span className="hidden sm:inline text-gray-200">•</span>
+                )}
 
-              {runtime && <span>{runtime}</span>}
-            </div>
-            <p className="mt-2">{data.overview}</p>
+                {runtime && <span>{runtime}</span>}
+              </div>
 
-            {/* Ratings Badges */}
-            <div className="mt-4 flex space-x-2">
-              {/* IMDb */}
-              {imdb && data.external_ids?.imdb_id && (
-                <a
-                  href={`https://www.imdb.com/title/${data.external_ids.imdb_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+              <p className="mt-4 text-center sm:text-left">{data.overview}</p>
+
+              {/* Ratings Badges */}
+              <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-2 sm:gap-0 sm:space-x-2">
+                {/* IMDb */}
+                {imdb && data.external_ids?.imdb_id && (
+                  <a
+                    href={`https://www.imdb.com/title/${data.external_ids.imdb_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                      <Image
+                        src="/images/imdb-logo.png"
+                        alt="IMDb"
+                        width={20}
+                        height={20}
+                        className="object-contain"
+                      />
+                      <span className="text-sm text-white">
+                        {formatRating(imdb)}
+                      </span>
+                    </div>
+                  </a>
+                )}
+                {/* Metacritic */}
+                {metacritic && (
                   <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
                     <Image
-                      src="/images/imdb-logo.png"
-                      alt="IMDb"
+                      src="/images/metacritic-logo.png"
+                      alt="Metacritic"
+                      width={20}
+                      height={20}
+                      className="object-contain"
+                    />
+                    <span className="text-sm text-white">{metacritic}</span>
+                  </div>
+                )}
+                {/* TMDB */}
+                {tmdb && isValidRating(tmdb) && (
+                  <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                    <Image
+                      src="/images/tmdb-logo.png"
+                      alt="TMDB"
                       width={20}
                       height={20}
                       className="object-contain"
                     />
                     <span className="text-sm text-white">
-                      {formatRating(imdb)}
+                      {formatRating(tmdb)}
                     </span>
                   </div>
-                </a>
-              )}
-              {/* Metacritic */}
-              {metacritic && (
-                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
-                  <Image
-                    src="/images/metacritic-logo.png"
-                    alt="Metacritic"
-                    width={20}
-                    height={20}
-                    className="object-contain"
-                  />
-                  <span className="text-sm text-white">{metacritic}</span>
-                </div>
-              )}
-              {/* TMDB */}
-              {tmdb && isValidRating(tmdb) && (
-                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
-                  <Image
-                    src="/images/tmdb-logo.png"
-                    alt="TMDB"
-                    width={20}
-                    height={20}
-                    className="object-contain"
-                  />
-                  <span className="text-sm text-white">
-                    {formatRating(tmdb)}
-                  </span>
-                </div>
-              )}
-              {/* Rotten Tomatoes */}
-              {rottenTomatoes && (
-                <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
-                  <Image
-                    src="/images/rotten-logo.png"
-                    alt="Rotten Tomatoes"
-                    width={20}
-                    height={20}
-                    className="object-contain"
-                  />
-                  <span className="text-sm text-white">{rottenTomatoes}</span>
-                </div>
-              )}
-            </div>
+                )}
+                {/* Rotten Tomatoes */}
+                {rottenTomatoes && (
+                  <div className="flex justify-between space-x-1 bg-black/80 rounded px-[4px] py-[1px] sm:px-1 sm:py-1 min-w-[70px] sm:min-w-[80px]">
+                    <Image
+                      src="/images/rotten-logo.png"
+                      alt="Rotten Tomatoes"
+                      width={20}
+                      height={20}
+                      className="object-contain"
+                    />
+                    <span className="text-sm text-white">{rottenTomatoes}</span>
+                  </div>
+                )}
+              </div>
 
-            <div className="mt-4 flex space-x-3 items-center min-h-[50px]">
-              {/* "Play Trailer" button */}
-              {trailerKey && (
-                <button
-                  onClick={() => setShowTrailer(true)}
-                  className=" bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out"
-                >
-                  Trailer
-                </button>
-              )}
-
-              {/* Media homepage/website Button */}
-              {data.homepage && (
-                <a
-                  href={data.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out ml-3 inline-flex items-center justify-center"
-                >
-                  Website
-                </a>
-              )}
-
-              {mediaRatingLoading ? (
-                <Loader />
-              ) : (
-                <MediaRating
-                  mediaType={media}
-                  tmdbId={id}
-                  initialRating={userMediaRating}
-                  callbackFunc={fetchAvgRating}
-                />
-              )}
-
-              {avgRatingLoading ? (
-                <Loader />
-              ) : (
-                avgRating > 0 && (
-                  <MediaRating
-                    mediaType={media}
-                    tmdbId={id}
-                    initialRating={avgRating}
-                    isAvgRating={true}
-                  />
-                )
-              )}
-            </div>
-
-            <div className="mt-4 flex space-x-3 items-center">
-              {reviewLoading ? (
-                <Loader />
-              ) : (
-                <button
-                  onClick={() => setShowReview(true)}
-                  className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
-    duration-300 hover:border-white rounded"
-                >
-                  {!userReview && (
-                    <span className="text-xl relative bottom-[1.5px]">+</span>
+              {/* Action Buttons */}
+              <div className="mt-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-3 min-h-[50px]">
+                {/* Trailer & Website buttons */}
+                <div className="flex gap-2">
+                  {trailerKey && (
+                    <button
+                      onClick={() => setShowTrailer(true)}
+                      className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out"
+                    >
+                      Trailer
+                    </button>
                   )}
-                  <span>{userReview ? "Edit" : "Add"} Review</span>
+
+                  {data.homepage && (
+                    <a
+                      href={data.homepage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out inline-flex items-center justify-center"
+                    >
+                      Website
+                    </a>
+                  )}
+                </div>
+
+                {/* Ratings */}
+                <div className="flex gap-2">
+                  {mediaRatingLoading ? (
+                    <Loader />
+                  ) : (
+                    <MediaRating
+                      mediaType={media}
+                      tmdbId={id}
+                      initialRating={userMediaRating}
+                      callbackFunc={fetchAvgRating}
+                    />
+                  )}
+
+                  {avgRatingLoading ? (
+                    <Loader />
+                  ) : (
+                    avgRating > 0 && (
+                      <MediaRating
+                        mediaType={media}
+                        tmdbId={id}
+                        initialRating={avgRating}
+                        isAvgRating={true}
+                      />
+                    )
+                  )}
+                </div>
+              </div>
+
+              {/* Review & Discussion Buttons */}
+              <div className="mt-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-3 mb-4">
+                {reviewLoading ? (
+                  <Loader />
+                ) : (
+                  <button
+                    onClick={() => setShowReview(true)}
+                    className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-0.5 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
+                  >
+                    {!userReview && (
+                      <span className="text-xl relative bottom-[1.5px]">+</span>
+                    )}
+                    <span>{userReview ? "Edit" : "Add"} Review</span>
+                  </button>
+                )}
+                <Link
+                  href={`/protected/${media}/${id}/reviews`}
+                  className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-0.5 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
+                >
+                  All Reviews
+                </Link>
+
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-0.5 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
+                >
+                  <span>Add to Watchlist</span>
                 </button>
-              )}
-              <Link
-                href={`/protected/${media}/${id}/reviews`}
-                className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
-    duration-300 hover:border-white rounded"
-              >
-                All Reviews
-              </Link>
 
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="flex items-center h-[34px] justify-center space-x-1 px-1.5 py-0.5 text-white border border-transparent transition-colors 
-    duration-300 hover:border-white rounded"
-              >
-                <span>Add to Watchlist</span>
-              </button>
+                <Link
+                  href={`/protected/${media}/${id}/discussion`}
+                  className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-1 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
+                >
+                  Discussion Board
+                </Link>
+              </div>
+            </div>
 
-              <Link
-                href={`/protected/${media}/${id}/discussion`}
-                className="flex items-center h-[34px] justify-center space-x-1 px-2 py-1 text-white border border-transparent transition-colors 
-    duration-300 hover:border-white rounded"
-              >
-                Discussion Board
-              </Link>
+            {/* Credits Section */}
+            <div className="mt-auto grid grid-cols-1 sm:grid-cols-12 gap-4 border-t border-gray-700 pt-4 text-center sm:text-left">
+              {/* Director/Creator */}
+              <div className="sm:col-span-3">
+                <h3 className="text-sm text-gray-400">
+                  {media === "movie" ? "Director" : "Creator"}
+                </h3>
+                <p className="text-base font-semibold">
+                  {media === "movie"
+                    ? data.director || "Unknown"
+                    : data.created_by
+                    ? data.created_by.map((creator) => creator.name).join(", ")
+                    : "Unknown"}
+                </p>
+              </div>
+
+              {/* Writer */}
+              <div className="sm:col-span-3">
+                <h3 className="text-sm text-gray-400">Writer</h3>
+                <p className="text-base font-semibold">
+                  {data.writer || "Unknown"}
+                </p>
+              </div>
+
+              {/* Cast */}
+              <div className="sm:col-span-6">
+                <h3 className="text-sm text-gray-400">Cast</h3>
+                <p className="text-base font-semibold">
+                  {data.cast || "Unknown"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Social Section */}
-      <div className="max-w-5xl mx-auto px-4 py-8">
+      <div className="max-w-[970px] mx-auto px-[10px] py-8">
         <h2 className="text-2xl font-semibold mb-4">User Reviews</h2>
         <p>Reviews will appear here.</p>
 
@@ -431,7 +473,7 @@ const DetailPage = () => {
       {/* Trailer Modal */}
       {showTrailer && trailerKey && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="relative w-[80%] aspect-video bg-black">
+          <div className="relative w-[100%] sm:w-[80%] aspect-video bg-black">
             {/* Close Button */}
             <button
               onClick={() => setShowTrailer(false)}
