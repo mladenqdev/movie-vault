@@ -118,7 +118,18 @@ export default function MyWatchlistsPage() {
           <h1 className="text-2xl font-semibold">Personal Watchlists</h1>
           <button
             onClick={handleOpenModal}
-            className="bg-blue-600 text-white px-4 py-2 rounded"
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-4 
+              py-1.5 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+            "
           >
             Create New Watchlist
           </button>
@@ -246,7 +257,18 @@ export default function MyWatchlistsPage() {
                 </div>
                 <button
                   type="submit"
-                  className="bg-blue-600 text-white px-4 py-2 rounded"
+                  className="
+                    bg-gray-200 
+                    text-black 
+                    rounded-full 
+                    px-4 
+                    py-1.5 
+                    hover:bg-[#444]
+                    hover:text-white 
+                    transition-colors 
+                    duration-300 
+                    ease-in-out
+                  "
                   disabled={creating}
                 >
                   {creating ? <Loader /> : "Create"}

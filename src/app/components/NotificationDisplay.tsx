@@ -10,7 +10,7 @@ export default function NotificationDisplay() {
     if (notification) {
       const timer = setTimeout(() => {
         clearNotification();
-      }, 45000);
+      }, 5000);
       return () => clearTimeout(timer);
     }
   }, [notification, clearNotification]);

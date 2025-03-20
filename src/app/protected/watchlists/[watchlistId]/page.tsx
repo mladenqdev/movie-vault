@@ -16,6 +16,42 @@ import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 import { watchlistToSearchResult } from "@/lib/helpers/typeConversion";
+import { isOlderThanMonth } from "@/lib/helpers/dateUtils";
+
+async function refreshWatchlistItems(watchlist: Watchlist) {
+  // For each media item in watchlist
+  const updatedItems = await Promise.all(
+    watchlist.mediaItems.map(async (item) => {
+      // Use existing endpoint to get fresh data
+      const response = await fetch(
+        `/api/media/${item.mediaType}/${item.tmdbId}`
+      );
+      const freshData = await response.json();
+
+      return {
+        ...item,
+        title: freshData.title || item.title,
+        overview: freshData.overview || item.overview,
+        posterPath: freshData.poster_path
+          ? `https://image.tmdb.org/t/p/w500/${freshData.poster_path}`
+          : item.posterPath,
+        ratings: freshData.ratings || item.ratings,
+      };
+    })
+  );
+
+  // Update watchlist with fresh data
+  const response = await fetch(`/api/watchlists/${watchlist.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      mediaItems: updatedItems,
+      lastUpdated: new Date(),
+    }),
+  });
+
+  return response.json();
+}
 
 export default function SingleWatchlistPage() {
   const { user } = useUser();
@@ -25,6 +61,8 @@ export default function SingleWatchlistPage() {
   // Watchlist state
   const [watchlist, setWatchlist] = useState<Watchlist | null>(null);
   const [loadingWatchlist, setLoadingWatchlist] = useState(true);
+
+  const isOwner = watchlist?.userId === user?.id;
 
   // Search state
   const [searchTerm, setSearchTerm] = useState("");
@@ -43,8 +81,17 @@ export default function SingleWatchlistPage() {
       if (!res.ok) {
         throw new Error("Failed to fetch watchlist");
       }
-      const data: Watchlist = await res.json();
+      const { data } = await res.json();
       setWatchlist(data);
+
+      // Check if data is stale and needs refresh
+      if (
+        isOlderThanMonth(data.lastUpdated ? new Date(data.lastUpdated) : null)
+      ) {
+        // Update in background
+        const { data: updatedData } = await refreshWatchlistItems(data);
+        setWatchlist(updatedData);
+      }
     } catch (error) {
       console.error("Error fetching watchlist:", error);
     } finally {
@@ -186,7 +233,7 @@ export default function SingleWatchlistPage() {
 
       // Instead of reloading the whole watchlist, update local state
       setWatchlist((prev) =>
-        prev ? { ...prev, mediaItems: [...prev.mediaItems, newItem] } : prev
+        prev ? { ...prev, mediaItems: [newItem, ...prev.mediaItems] } : prev
       );
 
       // Clear search input and dropdown
@@ -210,7 +257,7 @@ export default function SingleWatchlistPage() {
       <div className="space-y-6 sm:space-y-6">
         {watchlist.mediaItems.map((item) => {
           const converted = watchlistToSearchResult(item);
-          const isOwner = watchlist.userId === user?.id;
+
           return (
             <MediaCard
               key={item.id}
@@ -253,71 +300,73 @@ export default function SingleWatchlistPage() {
         )}
 
         {/* Search Bar */}
-        <div className="relative mb-4">
-          <div className="absolute left-3 top-1/2 -translate-y-1/2">
-            {loadingSearch ? (
-              <Loader />
-            ) : (
-              <SearchIcon className="w-5 h-5 text-gray-400" />
+        {isOwner && (
+          <div className="relative mb-4">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2">
+              {loadingSearch ? (
+                <Loader />
+              ) : (
+                <SearchIcon className="w-5 h-5 text-gray-400" />
+              )}
+            </div>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={handleSearchChange}
+              className="w-full pl-10 p-2 bg-gray-700 text-white rounded-full border border-gray-600 focus:outline-none"
+              placeholder="Add a title to this list..."
+            />
+            {/* Search results dropdown */}
+            {searchTerm && searchResults.length > 0 && (
+              <div
+                ref={dropdownRef}
+                className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded shadow-lg max-h-60 overflow-auto"
+              >
+                {searchResults.map((res) => {
+                  const displayTitle =
+                    res.title || res.name || res.original_title || "Untitled";
+                  const displayYear =
+                    res.release_date?.slice(0, 4) ||
+                    res.first_air_date?.slice(0, 4) ||
+                    "";
+                  const posterUrl = res.poster_path
+                    ? `https://image.tmdb.org/t/p/w92${res.poster_path}`
+                    : "/images/no-poster.png";
+                  return (
+                    <div
+                      key={res.id}
+                      className="flex items-center px-4 py-2 hover:bg-gray-700 cursor-pointer"
+                      onClick={() => handleAddItem(res)}
+                    >
+                      {/* Poster Thumbnail */}
+                      <div className="relative w-[30px] h-[45px] flex-shrink-0">
+                        <Image
+                          src={posterUrl}
+                          alt={displayTitle}
+                          fill
+                          className="object-cover rounded"
+                        />
+                      </div>
+                      {/* Textual Info */}
+                      <div className="flex flex-col ml-3 flex-1">
+                        <span>{displayTitle}</span>
+                        {displayYear && (
+                          <span className="text-sm text-gray-400">
+                            ({displayYear})
+                          </span>
+                        )}
+                      </div>
+                      {/* Plus Button */}
+                      <button className="text-xl text-blue-400 hover:text-blue-200">
+                        +
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={handleSearchChange}
-            className="w-full pl-10 p-2 bg-gray-700 text-white rounded-full border border-gray-600 focus:outline-none"
-            placeholder="Add a title to this list..."
-          />
-          {/* Search results dropdown */}
-          {searchTerm && searchResults.length > 0 && (
-            <div
-              ref={dropdownRef}
-              className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-gray-600 rounded shadow-lg max-h-60 overflow-auto"
-            >
-              {searchResults.map((res) => {
-                const displayTitle =
-                  res.title || res.name || res.original_title || "Untitled";
-                const displayYear =
-                  res.release_date?.slice(0, 4) ||
-                  res.first_air_date?.slice(0, 4) ||
-                  "";
-                const posterUrl = res.poster_path
-                  ? `https://image.tmdb.org/t/p/w92${res.poster_path}`
-                  : "/images/no-poster.png";
-                return (
-                  <div
-                    key={res.id}
-                    className="flex items-center px-4 py-2 hover:bg-gray-700 cursor-pointer"
-                    onClick={() => handleAddItem(res)}
-                  >
-                    {/* Poster Thumbnail */}
-                    <div className="relative w-[30px] h-[45px] flex-shrink-0">
-                      <Image
-                        src={posterUrl}
-                        alt={displayTitle}
-                        fill
-                        className="object-cover rounded"
-                      />
-                    </div>
-                    {/* Textual Info */}
-                    <div className="flex flex-col ml-3 flex-1">
-                      <span>{displayTitle}</span>
-                      {displayYear && (
-                        <span className="text-sm text-gray-400">
-                          ({displayYear})
-                        </span>
-                      )}
-                    </div>
-                    {/* Plus Button */}
-                    <button className="text-xl text-blue-400 hover:text-blue-200">
-                      +
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        )}
 
         {/* Watchlist Items */}
         {renderWatchlistItems()}
