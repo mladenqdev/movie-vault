@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-
 import Image from "next/image";
-
 import StarIcon from "./icons/StarIcon";
+import Loader from "./icons/Loader";
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
+import { useUser } from "@/contexts/UserContext";
 
 interface ReviewMiniCardProps {
   review: UserReview;
@@ -16,6 +16,8 @@ interface ReviewMiniCardProps {
   showMovieInfo?: boolean;
   onDelete: (reviewId: string) => void;
   isOwner?: boolean;
+  onUpvote: (reviewId: string) => void;
+  upvotingReviewId?: string | null;
 }
 
 const ReviewMiniCard = ({
@@ -26,8 +28,12 @@ const ReviewMiniCard = ({
   showMovieInfo = false,
   onDelete,
   isOwner,
+  onUpvote,
+  upvotingReviewId,
 }: ReviewMiniCardProps) => {
   const router = useRouter();
+  const { user } = useUser();
+  console.log("REVIEW", review);
 
   const handleCardClick = () => {
     if (onClick) onClick(review);
@@ -47,6 +53,9 @@ const ReviewMiniCard = ({
   const releaseYear = mediaDetail.release_date
     ? mediaDetail.release_date.slice(0, 4)
     : mediaDetail.year;
+
+  const isUpvoted = review.upvotes.some((upvote) => upvote.userId === user?.id);
+  const upvoteText = isUpvoted ? "Upvoted" : "Upvote";
 
   function handleDeleteClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -73,7 +82,7 @@ const ReviewMiniCard = ({
         relative
       "
     >
-      {isOwner && (
+      {isOwner ? (
         <button
           onClick={handleDeleteClick}
           className="
@@ -99,7 +108,42 @@ const ReviewMiniCard = ({
         >
           Delete
         </button>
+      ) : (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onUpvote(review?.id);
+          }}
+          className={`
+            absolute
+            bottom-[-16px]
+            sm:bottom-[-17px]
+            left-1/2
+            -translate-x-1/2
+            ${isUpvoted ? "bg-blue-500" : "bg-black"}
+            ${isUpvoted ? "pointer-events-none" : "pointer-events-auto"}
+            text-white
+            text-[12px]
+            sm:text-sm
+            rounded
+            px-1
+            py-0.5
+            sm:px-2
+            sm:py-1
+            min-w-[62px]
+            hover:bg-blue-500
+            z-10
+            border
+            border-white
+            flex
+            justify-center
+          `}
+        >
+          {upvotingReviewId === review?.id ? <Loader /> : upvoteText}
+        </button>
       )}
+
       {/* Left side: Review Title + (optionally) Movie Info or Author */}
       <div>
         <h2 className="text-xl font-bold">{review.title}</h2>
@@ -118,29 +162,37 @@ const ReviewMiniCard = ({
 
       {/* Right side: rating + optional poster */}
       <div className="flex items-center space-x-4">
-        <div className="items-center justify-center space-x-1 hidden md:flex">
-          {Array.from({ length: 10 }).map((_, index) => {
-            const starValue = index + 1;
-            const isSelected = starValue <= (review.rating || 0);
-            return (
-              <StarIcon
-                key={starValue}
-                filled={isSelected}
-                className="w-5 h-5 text-white"
-              />
-            );
-          })}
-        </div>
-
-        {review.rating && (
-          <div className="items-center space-x-1 text-white px-1.5 py-0.5 cursor inline-flex  md:hidden">
-            <StarIcon
-              filled={review.rating > 0}
-              className="w-4.5 h-4.5 text-white"
-            />
-            <span className="font-semibold">{review.rating}/10</span>
+        <div className="flex flex-col items-end space-y-1">
+          <div className="items-center justify-center space-x-1 hidden md:flex">
+            {Array.from({ length: 10 }).map((_, index) => {
+              const starValue = index + 1;
+              const isSelected = starValue <= (review.rating || 0);
+              return (
+                <StarIcon
+                  key={starValue}
+                  filled={isSelected}
+                  className="w-5 h-5 text-white"
+                />
+              );
+            })}
           </div>
-        )}
+
+          {review.rating && (
+            <div className="items-center space-x-1 text-white px-1.5 py-0.5 cursor inline-flex md:hidden">
+              <StarIcon
+                filled={review.rating > 0}
+                className="w-4.5 h-4.5 text-white"
+              />
+              <span className="font-semibold">{review.rating}/10</span>
+            </div>
+          )}
+
+          {/* Add upvote count */}
+          <div className="text-sm text-gray-300">
+            {review?.upvotes?.length || 0}{" "}
+            {review?.upvotes?.length === 1 ? "upvote" : "upvotes"}
+          </div>
+        </div>
 
         {showPoster && mediaDetail.poster_path && (
           <div onClick={handlePosterClick}>

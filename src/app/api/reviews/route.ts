@@ -48,7 +48,10 @@ export async function GET(request: Request) {
     // Fetch reviews with the constructed where clause
     const reviews = await prisma.mediaReview.findMany({
       where: whereClause,
-      include: { user: true },
+      include: {
+        user: true,
+        upvotes: true,
+      },
       orderBy: { createdAt: "desc" },
     });
 

@@ -1,3 +1,9 @@
+export interface Upvotes {
+  id: string;
+  userId: string;
+  reviewId: string;
+}
+
 export interface UserReview {
   id: string;
   userId: string;
@@ -11,6 +17,7 @@ export interface UserReview {
   title: string;
   rating: number;
   content?: string;
+  upvotes: Upvotes[];
   createdAt: string;
   updatedAt: string;
 }
