@@ -35,6 +35,7 @@ export const GET = async (request: Request, context: unknown) => {
         }
 
         // merge additional OMDb fields into tmdbData
+        tmdbData.cast = omdbData.Actors;
         tmdbData.released = omdbData.Released;
         tmdbData.countries = omdbData.Country;
         tmdbData.genres = omdbData.Genre;
@@ -47,7 +48,7 @@ export const GET = async (request: Request, context: unknown) => {
       }
     }
     if (typeof tmdbData.vote_average === "number") {
-      const tmdbRating = tmdbData.vote_average.toFixed(1); // e.g. "7.4"
+      const tmdbRating = tmdbData.vote_average.toFixed(1);
       mergedRatings.push({
         Source: "TMDB",
         Value: `${tmdbRating}/10`,
