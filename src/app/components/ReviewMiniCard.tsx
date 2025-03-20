@@ -16,7 +16,7 @@ interface ReviewMiniCardProps {
   showMovieInfo?: boolean;
   onDelete: (reviewId: string) => void;
   isOwner?: boolean;
-  onUpvote: (reviewId: string) => void;
+  onUpvote?: (reviewId: string) => void;
   upvotingReviewId?: string | null;
 }
 
@@ -82,7 +82,7 @@ const ReviewMiniCard = ({
         relative
       "
     >
-      {isOwner ? (
+      {isOwner && (
         <button
           onClick={handleDeleteClick}
           className="
@@ -108,7 +108,9 @@ const ReviewMiniCard = ({
         >
           Delete
         </button>
-      ) : (
+      )}
+
+      {!isOwner && onUpvote && (
         <button
           onClick={(e) => {
             e.preventDefault();
