@@ -14,11 +14,15 @@ import {
 import { formatRuntime } from "@/lib/helpers/formatting";
 
 import { MediaDetail } from "@/types/MediaDetail";
+import { TMDBReview } from "@/types/TMDBReview";
 import ReviewModal from "@/app/components/ReviewModal";
 import AddToWatchlistModal from "@/app/components/AddToWatchlistModal";
 import MediaRating from "@/app/components/MediaRating";
 import VideoPlayerModal from "@/app/components/VideoPlayerModal";
 import PlayIcon from "@/app/components/icons/PlayIcon";
+import ReadOnlyReviewModal from "@/app/components/ReadOnlyReviewModal";
+import ExternalReviews from "@/app/components/ExternalReviews";
+import RecommendedWatch from "@/app/components/RecommendedWatch";
 
 const DetailPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
@@ -47,6 +51,10 @@ const DetailPage = () => {
     title: string;
     content: string;
   } | null>(null);
+
+  // External review modal state
+  const [selectedExternalReview, setSelectedExternalReview] =
+    useState<TMDBReview | null>(null);
 
   // media (movie or tv show) general data
   useEffect(() => {
@@ -475,13 +483,34 @@ const DetailPage = () => {
         </div>
       </div>
 
-      {/* Social Section */}
-      <div className="max-w-[970px] mx-auto px-[10px] py-8">
-        <h2 className="text-2xl font-semibold mb-4">User Reviews</h2>
-        <p>Reviews will appear here.</p>
+      <div
+        style={{
+          backgroundImage: "url('/images/search-cover.jpg')",
+          backgroundPosition: "center -250px",
+        }}
+        className="
+        bg-cover
+        bg-center
+        relative
+         min-h-[calc(100vh-600px)]
+      "
+      >
+        {/* OVERLAY */}
+        <div className="absolute inset-0 bg-black opacity-70" />
+        {/* Reviews and Recommendations */}
+        <div className="max-w-[970px] mx-auto px-[10px] py-6 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* External Reviews Section */}
+            <ExternalReviews
+              media={media}
+              id={id}
+              onReviewClick={setSelectedExternalReview}
+            />
 
-        <h2 className="text-2xl font-semibold mt-8 mb-4">Discussion</h2>
-        <p>Discussion board will appear here.</p>
+            {/* Recommendations Section */}
+            <RecommendedWatch media={media} id={id} />
+          </div>
+        </div>
       </div>
 
       {/* Trailer Modal */}
@@ -550,6 +579,14 @@ const DetailPage = () => {
           onClose={() => setShowVideoPlayer(false)}
           mediaType={media}
           imdbId={data.external_ids.imdb_id}
+        />
+      )}
+
+      {/* Read-Only External Review Modal */}
+      {selectedExternalReview && (
+        <ReadOnlyReviewModal
+          externalReview={selectedExternalReview}
+          onClose={() => setSelectedExternalReview(null)}
         />
       )}
     </div>
