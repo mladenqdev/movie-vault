@@ -9,11 +9,13 @@ import Link from "next/link";
 
 import { useUser } from "@/contexts/UserContext";
 import ProfileDrawer from "./ProfileDrawer";
+import MovieAssistantModal from "./MovieAssistantModal";
 
 export default function TopBar() {
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const { user } = useUser();
 
   function handleMenuToggle() {
@@ -26,16 +28,35 @@ export default function TopBar() {
       className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow z-50"
     >
       <nav className="mx-auto flex w-full max-w-[1044px] items-center justify-between px-[10px]">
-        <Link href="/protected/home" className="flex items-center space-x-2">
-          <Image
-            src="/images/logo.png"
-            alt="Logo"
-            width={32}
-            height={32}
-            className="mr-2"
-          />
-          <div className="text-2xl hidden md:block">MovieVault</div>
-        </Link>
+        <div className="flex items-center space-x-4">
+          <Link href="/protected/home" className="flex items-center space-x-2">
+            <Image
+              src="/images/logo.png"
+              alt="Logo"
+              width={32}
+              height={32}
+              className="mr-2"
+            />
+            <div className="text-2xl hidden md:block">MovieVault</div>
+          </Link>
+          <button
+            onClick={() => setAssistantOpen(true)}
+            className="
+              bg-gray-200 
+              text-black 
+              rounded-full 
+              px-3 py-1.5 
+              hover:bg-[#444]
+              hover:text-white 
+              transition-colors 
+              duration-300 
+              ease-in-out
+              text-sm
+            "
+          >
+            AI Movie Assistant
+          </button>
+        </div>
 
         {/* Desktop Nav */}
         <div className="hidden md:flex items-center space-x-4">
@@ -203,6 +224,9 @@ export default function TopBar() {
       </div>
 
       {drawerOpen && <ProfileDrawer onClose={() => setDrawerOpen(false)} />}
+      {assistantOpen && (
+        <MovieAssistantModal onClose={() => setAssistantOpen(false)} />
+      )}
     </header>
   );
 }
