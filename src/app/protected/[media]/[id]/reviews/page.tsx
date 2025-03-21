@@ -192,7 +192,7 @@ export default function ReviewsPage() {
         {/* Read-Only Review Modal */}
         {selectedReview && (
           <ReadOnlyReviewModal
-            review={selectedReview}
+            userReview={selectedReview}
             onClose={() => setSelectedReview(null)}
           />
         )}
@@ -202,10 +202,10 @@ export default function ReviewsPage() {
 }
 
 const ReadOnlyReviewModal = ({
-  review,
+  userReview,
   onClose,
 }: {
-  review: UserReview;
+  userReview: UserReview;
   onClose: () => void;
 }) => {
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
@@ -228,13 +228,13 @@ const ReadOnlyReviewModal = ({
           &times;
         </button>
 
-        <h2 className="text-xl font-bold mb-6">{review.title}</h2>
+        <h2 className="text-xl font-bold mb-6">{userReview.title}</h2>
         <p
           className="mb-6 max-h-[500px] overflow-auto px-3 py-3"
-          dangerouslySetInnerHTML={{ __html: review.content || "" }}
+          dangerouslySetInnerHTML={{ __html: userReview.content || "" }}
         />
         <p className="text-sm text-gray-400">
-          By {review.user?.username || review.user?.email || "Unknown"}
+          By {userReview.user?.username || userReview.user?.email || "Unknown"}
         </p>
       </div>
     </div>
