@@ -33,7 +33,6 @@ const ReviewMiniCard = ({
 }: ReviewMiniCardProps) => {
   const router = useRouter();
   const { user } = useUser();
-  console.log("REVIEW", review);
 
   const handleCardClick = () => {
     if (onClick) onClick(review);
