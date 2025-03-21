@@ -208,8 +208,6 @@ export default function DiscussionPage() {
                 if (prevMsgs.some((m) => m.id === fullMsg.id)) return prevMsgs;
                 return [...prevMsgs, fullMsg];
               });
-            } else {
-              console.log("New message arrived, but not on last page");
             }
             return updated;
           });
@@ -635,7 +633,21 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
           <div className="mt-2 flex space-x-2">
             <button
               onClick={handleUpdateMessage}
-              className="bg-blue-600 text-white px-2 py-1 rounded w-[68px] flex justify-center"
+              className="
+                bg-gray-200 
+                text-black 
+                rounded-full 
+                px-4 
+                py-1.5 
+                hover:bg-[#444]
+                hover:text-white 
+                transition-colors 
+                duration-300 
+                ease-in-out
+                w-[68px] 
+                flex 
+                justify-center
+              "
             >
               {isUpdating ? <Loader /> : "Update"}
             </button>
@@ -644,7 +656,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
                 setEditMode(false);
                 setEditContent(message.content);
               }}
-              className="bg-gray-500 text-white px-2 py-1 rounded"
+              className="text-gray-400 hover:underline"
             >
               Cancel
             </button>

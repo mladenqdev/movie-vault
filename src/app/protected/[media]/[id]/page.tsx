@@ -17,6 +17,8 @@ import { MediaDetail } from "@/types/MediaDetail";
 import ReviewModal from "@/app/components/ReviewModal";
 import AddToWatchlistModal from "@/app/components/AddToWatchlistModal";
 import MediaRating from "@/app/components/MediaRating";
+import VideoPlayerModal from "@/app/components/VideoPlayerModal";
+import PlayIcon from "@/app/components/icons/PlayIcon";
 
 const DetailPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
@@ -36,6 +38,7 @@ const DetailPage = () => {
   // trailer modal states
   const [showTrailer, setShowTrailer] = useState(false);
   const [trailerKey, setTrailerKey] = useState<string | undefined>(undefined);
+  const [showVideoPlayer, setShowVideoPlayer] = useState(false);
 
   // reviews
   const [showReview, setShowReview] = useState(false);
@@ -211,7 +214,7 @@ const DetailPage = () => {
     : "";
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="min-h-[calc(100vh-71.5px)] bg-gray-900 text-white">
       {/* Hero Banner */}
       <div
         className="relative bg-cover bg-center"
@@ -338,11 +341,22 @@ const DetailPage = () => {
               <div className="mt-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-3 min-h-[50px]">
                 {/* Trailer & Website buttons */}
                 <div className="flex gap-2">
+                  {data.external_ids?.imdb_id && (
+                    <button
+                      onClick={() => setShowVideoPlayer(true)}
+                      className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out flex items-center gap-1"
+                    >
+                      <PlayIcon className="w-5 h-5" />
+                      Watch Now
+                    </button>
+                  )}
+
                   {trailerKey && (
                     <button
                       onClick={() => setShowTrailer(true)}
-                      className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out"
+                      className="bg-gray-200 text-black rounded-full px-3 py-1.5 hover:bg-[#444] hover:text-white transition-colors duration-300 ease-in-out flex items-center gap-1"
                     >
+                      <PlayIcon className="w-5 h-5" />
                       Trailer
                     </button>
                   )}
@@ -526,6 +540,16 @@ const DetailPage = () => {
           overview={data.overview || ""}
           released={releaseYear}
           ratings={data.ratings}
+        />
+      )}
+
+      {/* Video Player Modal */}
+      {data.external_ids?.imdb_id && (
+        <VideoPlayerModal
+          isOpen={showVideoPlayer}
+          onClose={() => setShowVideoPlayer(false)}
+          mediaType={media}
+          imdbId={data.external_ids.imdb_id}
         />
       )}
     </div>
