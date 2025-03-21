@@ -269,7 +269,7 @@ export default function DiscussionPage() {
   return (
     <div className="min-h-[calc(100vh-71.5px)] bg-gray-900 text-white pb-8">
       {/* Header */}
-      <div className="max-w-[970px] mx-auto px-[10px] py-8">
+      <div className="max-w-[1044px] mx-auto px-[10px] py-8">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">
             {displayTitle}
@@ -291,7 +291,7 @@ export default function DiscussionPage() {
       </div>
 
       {/* Messages */}
-      <div className="max-w-[970px] mx-auto px-[10px]">
+      <div className="max-w-[1044px] mx-auto px-[10px]">
         {messages.length === 0 ? (
           <p className="mb-4">No messages found for this page.</p>
         ) : (
@@ -313,7 +313,7 @@ export default function DiscussionPage() {
       </div>
 
       {/* New message form */}
-      <div className="max-w-[970px] mx-auto px-[10px]">
+      <div className="max-w-[1044px] mx-auto px-[10px]">
         <form onSubmit={handleSubmit} className="flex flex-col space-y-2">
           <ReactQuill
             value={newMessage}
@@ -353,7 +353,7 @@ export default function DiscussionPage() {
       </div>
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="max-[970px] mx-auto px-[10px] mb-4 mt-2 flex items-center space-x-4 justify-center">
+        <div className="max-w-[1044px] mx-auto px-[10px] mb-4 mt-2 flex items-center space-x-4 justify-center">
           <button
             onClick={() => setPage((p) => Math.max(p - 1, 1))}
             disabled={page <= 1}
