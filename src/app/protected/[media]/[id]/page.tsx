@@ -229,7 +229,7 @@ const DetailPage = () => {
         style={{ backgroundImage: `url('${backdropUrl}')` }}
       >
         <div className="absolute inset-0 bg-black opacity-80"></div>
-        <div className="relative z-10 max-w-[970px] mx-auto px-[10px] py-6 sm:py-8 flex flex-col sm:flex-row gap-4">
+        <div className="relative z-10 max-w-[1044px] mx-auto px-[10px] py-6 sm:py-8 flex flex-col sm:flex-row gap-4">
           {/* Poster */}
           <div className="flex-shrink-0 hidden justify-center sm:flex">
             <Image
@@ -498,7 +498,7 @@ const DetailPage = () => {
         {/* OVERLAY */}
         <div className="absolute inset-0 bg-black opacity-70" />
         {/* Reviews and Recommendations */}
-        <div className="max-w-[970px] mx-auto px-[10px] py-6 relative z-10">
+        <div className="max-w-[1044px] mx-auto px-[10px] py-6 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* External Reviews Section */}
             <ExternalReviews

@@ -114,7 +114,7 @@ const SearchResultsPage = () => {
           }}
           className="mb-4 sm:mb-6 w-full bg-gray-700"
         >
-          <div className="relative flex mx-auto max-w-[970px] px-[10px]">
+          <div className="relative flex mx-auto max-w-[1044px] px-[10px]">
             <div
               className="absolute left-[18px] flex items-center h-full cursor-pointer"
               onClick={handleSearch}

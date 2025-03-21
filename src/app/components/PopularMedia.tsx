@@ -95,11 +95,10 @@ export default function PopularMedia() {
       "
     >
       {/* OVERLAY */}
-      <div className="absolute inset-0 bg-black opacity-70" />
 
-      {/* MAIN CONTAINER */}
-      <div className="z-[9] relative">
-        <div className="max-w-[970px] mx-auto px-[10px] py-4">
+      <div className="absolute inset-0 bg-black opacity-70" />
+      <div className="relative z-10">
+        <div className="max-w-[1044px] mx-auto px-[10px] py-4">
           {/* Media Type Tabs */}
           <div className="flex w-full border-b border-gray-700 mb-4">
             <button
