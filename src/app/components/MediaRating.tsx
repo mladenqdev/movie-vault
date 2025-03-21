@@ -36,6 +36,11 @@ const MediaRating = ({
   };
 
   if (isAvgRating) {
+    // Format the rating: if it's a whole number show as is, otherwise show one decimal
+    const formattedRating = Number.isInteger(userRating)
+      ? userRating.toString()
+      : userRating.toFixed(1);
+
     return (
       <div className="inline-flex flex-col items-center">
         <div className="text-sm uppercase tracking-wide">Avg. User Rating</div>
@@ -45,7 +50,7 @@ const MediaRating = ({
             filled={userRating > 0}
             className="w-4.5 h-4.5 text-white"
           />
-          <span className="font-semibold">{userRating.toFixed(1)}/10</span>
+          <span className="font-semibold">{formattedRating}/10</span>
         </div>
       </div>
     );

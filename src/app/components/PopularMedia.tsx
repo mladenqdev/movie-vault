@@ -42,7 +42,6 @@ export default function PopularMedia() {
       setError(null);
       try {
         const endpoint = `/api/tmdb/${contentType}?mediaType=${mediaType}`;
-        console.log("PopularMedia: Fetching from endpoint:", endpoint);
 
         const res = await fetch(endpoint);
         const data = await res.json();
@@ -51,8 +50,6 @@ export default function PopularMedia() {
           console.error("PopularMedia: API error response:", data);
           throw new Error(data.error || "Failed to fetch data");
         }
-
-        console.log("PopularMedia: Received data:", data);
 
         if (!data.results || !Array.isArray(data.results)) {
           console.error("PopularMedia: Invalid data format:", data);
