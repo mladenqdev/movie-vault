@@ -142,7 +142,7 @@ export default function ReviewsPage() {
       {/* OVERLAY */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
-      <div className="max-w-[970px] mx-auto px-[10px] py-6 relative z-10 opacity-90">
+      <div className="max-w-[1044px] mx-auto px-[10px] py-6 relative z-10 opacity-90">
         {/* Top section: movie/tv name, year, poster that links back */}
         <div className="flex flex-col md:flex-row items-center md:justify-between mb-6">
           <h1 className="text-2xl font-semibold text-center md:text-left">

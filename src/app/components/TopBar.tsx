@@ -25,7 +25,7 @@ export default function TopBar() {
       style={{ background: "linear-gradient(270deg, #333, #333 50%, #eee)" }}
       className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow z-50"
     >
-      <nav className="mx-auto flex w-full max-w-[950px] items-center justify-between">
+      <nav className="mx-auto flex w-full max-w-[1044px] items-center justify-between px-[10px]">
         <Link href="/protected/home" className="flex items-center space-x-2">
           <Image
             src="/images/logo.png"

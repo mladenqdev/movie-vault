@@ -293,7 +293,7 @@ export default function SingleWatchlistPage() {
       {/* OVERLAY */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
-      <div className="text-white max-w-[970px] mx-auto px-[10px] py-6 z-[9] relative">
+      <div className="text-white max-w-[1044px] mx-auto px-[10px] py-6 z-[9] relative">
         <h1 className="text-2xl font-semibold mb-4">{watchlist.title}</h1>
         {watchlist.description && (
           <p className="text-sm text-gray-300 mb-4">{watchlist.description}</p>

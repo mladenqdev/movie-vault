@@ -169,7 +169,7 @@ export default function MyReviewsPage() {
       {/* OVERLAY */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
-      <div className="text-white max-w-[970px] mx-auto px-[10px] py-8 z-[9] relative">
+      <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
         <div className="flex items-center justify-between  mb-8">
           <h1 className="text-2xl font-semibold">My Reviews</h1>
           {reviewsWithMedia?.length > 1 && (
