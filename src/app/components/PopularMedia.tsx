@@ -82,6 +82,7 @@ export default function PopularMedia() {
     <div
       style={{
         backgroundImage: "url('/images/search-cover.jpg')",
+        backgroundPosition: "center -350px",
       }}
       className="
         min-h-[calc(100vh-71.5px)]
