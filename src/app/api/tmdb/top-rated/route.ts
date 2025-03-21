@@ -5,7 +5,6 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const OMDB_API_KEY = process.env.OMDB_API_KEY;
 
 export async function GET(request: Request) {
-  console.log("Top Rated API route hit");
   try {
     const { searchParams } = new URL(request.url);
     const mediaType = searchParams.get("mediaType") || "movie";
@@ -20,10 +19,6 @@ export async function GET(request: Request) {
 
     // Fetch top rated movies/shows from TMDB
     const tmdbUrl = `https://api.themoviedb.org/3/${mediaType}/top_rated?api_key=${TMDB_API_KEY}&language=en-US&page=1`;
-    console.log(
-      "Fetching from TMDB:",
-      tmdbUrl.replace(TMDB_API_KEY, "API_KEY")
-    );
 
     const res = await fetch(tmdbUrl);
     if (!res.ok) {
