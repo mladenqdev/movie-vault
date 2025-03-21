@@ -78,7 +78,7 @@ export default function HeroBannerSearch() {
       {/* overlay */}
       <div className="absolute inset-0 bg-gray-700/80" />
 
-      <div className="relative z-10 mx-auto max-w-[957px] px-[10px] pt-12 pb-12">
+      <div className="relative z-10 mx-auto max-w-[1044px] px-[10px] pt-12 pb-12">
         <h1 className="text-4xl font-bold text-white mb-2">Welcome.</h1>
         <p className="text-white mb-16">
           {" "}
