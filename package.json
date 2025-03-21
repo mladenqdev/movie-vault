@@ -24,7 +24,8 @@
     "react-hook-form": "^7.54.2",
     "react-quill-new": "^3.3.3",
     "use-debounce": "^10.0.4",
-    "yup": "^1.6.1"
+    "yup": "^1.6.1",
+    "@huggingface/inference": "^2.6.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
