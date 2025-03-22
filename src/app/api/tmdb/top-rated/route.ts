@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { SearchResult } from "@/types/SearchResult";
+import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
+import { MediaDetail } from "@/types/MediaDetail";
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
-const OMDB_API_KEY = process.env.OMDB_API_KEY;
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const mediaType = searchParams.get("mediaType") || "movie";
 
-    if (!TMDB_API_KEY || !OMDB_API_KEY) {
-      console.error("Missing API key(s)");
+    if (!TMDB_API_KEY) {
+      console.error("Missing TMDB API key");
       return NextResponse.json(
         { error: "Server configuration error" },
         { status: 500 }
@@ -21,58 +21,27 @@ export async function GET(request: Request) {
     const tmdbUrl = `https://api.themoviedb.org/3/${mediaType}/top_rated?api_key=${TMDB_API_KEY}&language=en-US&page=1`;
 
     const res = await fetch(tmdbUrl);
+    const data = await res.json();
+
     if (!res.ok) {
-      console.error("TMDB API error");
+      console.error("TMDB API error:", data);
       return NextResponse.json(
-        { error: "Failed to fetch TMDB data" },
+        { error: data.status_message || "Failed to fetch TMDB data" },
         { status: res.status }
       );
     }
 
-    const data = await res.json();
+    // Add media_type to each result since it's not included in top_rated endpoint
+    const results = data.results.map((item: MediaDetail) => ({
+      ...item,
+      media_type: mediaType,
+    }));
 
-    // Transform and enrich results with OMDB data
+    // Enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
-      data.results.map(async (item: { id: number; vote_average?: number }) => {
-        const baseResult = {
-          ...item,
-          media_type: mediaType,
-          ratings: item.vote_average
-            ? [
-                {
-                  Source: "TMDB",
-                  Value: `${item.vote_average.toFixed(1)}/10`,
-                },
-              ]
-            : [],
-        };
-
-        try {
-          // Get IMDB ID for the item
-          const externalIdsUrl = `https://api.themoviedb.org/3/${mediaType}/${item.id}/external_ids?api_key=${TMDB_API_KEY}`;
-          const externalIdsRes = await fetch(externalIdsUrl);
-          const externalIds = await externalIdsRes.json();
-
-          if (externalIds.imdb_id) {
-            // Fetch OMDB data
-            const omdbUrl = `http://www.omdbapi.com/?i=${externalIds.imdb_id}&apikey=${OMDB_API_KEY}`;
-            const omdbRes = await fetch(omdbUrl);
-            const omdbData = await omdbRes.json();
-
-            if (
-              omdbData.Response === "True" &&
-              Array.isArray(omdbData.Ratings)
-            ) {
-              // Add OMDB ratings
-              baseResult.ratings = [...baseResult.ratings, ...omdbData.Ratings];
-            }
-          }
-        } catch (err) {
-          console.error("Error fetching external data:", err);
-        }
-
-        return baseResult as SearchResult;
-      })
+      results.map((item: MediaDetail) =>
+        getEnrichedMediaData(item as MediaDetail)
+      )
     );
 
     return NextResponse.json({
