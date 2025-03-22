@@ -277,7 +277,9 @@ const DetailPage = () => {
                 {runtime && <span>{runtime}</span>}
               </div>
 
-              <p className="mt-4 text-center sm:text-left">{data.overview}</p>
+              <p className="mt-4 text-center sm:text-left">
+                {data.overview || data.plot}
+              </p>
 
               {/* Ratings Badges */}
               <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-2 sm:gap-0 sm:space-x-2">

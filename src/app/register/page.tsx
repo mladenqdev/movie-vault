@@ -5,6 +5,8 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { registerSchema } from "@/lib/validation/registerSchema";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Loader from "@/app/components/icons/Loader";
+import { useState } from "react";
 
 import { useNotification } from "@/contexts/NotificationContext";
 
@@ -16,6 +18,7 @@ type RegisterFormInputs = {
 export default function RegisterPage() {
   const router = useRouter();
   const { showNotification } = useNotification();
+  const [isLoading, setIsLoading] = useState(false);
 
   const {
     register,
@@ -27,6 +30,7 @@ export default function RegisterPage() {
   });
 
   const onSubmit: SubmitHandler<RegisterFormInputs> = async (data) => {
+    setIsLoading(true);
     const res = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -45,6 +49,7 @@ export default function RegisterPage() {
         message: responseData.error || "Failed to register",
         type: "error",
       });
+      setIsLoading(false);
     }
   };
 
@@ -119,6 +124,7 @@ export default function RegisterPage() {
         <div className="flex items-center justify-between">
           <button
             type="submit"
+            disabled={isLoading}
             className="
               bg-gray-200 
               text-black 
@@ -130,9 +136,15 @@ export default function RegisterPage() {
               transition-colors 
               duration-300 
               ease-in-out
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+              min-w-[80px]
+              flex
+              justify-center
+              items-center
             "
           >
-            Register
+            {isLoading ? <Loader /> : "Register"}
           </button>
           <button
             type="button"

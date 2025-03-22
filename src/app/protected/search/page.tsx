@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MediaDetail } from "@/types/MediaDetail";
 
 import SearchIcon from "@/app/components/icons/SearchIcon";
-import Loader from "@/app/components/icons/Loader";
+import MediaCardSkeleton from "@/app/components/MediaCardSkeleton";
 
 import MediaCard from "@/app/components/MediaCard";
 
@@ -66,7 +66,14 @@ const SearchResultsPage = () => {
 
   const renderCards = () => {
     if (loading) {
-      return <Loader />;
+      return (
+        <div className="flex flex-col space-y-4">
+          {" "}
+          {[...Array(5)].map((_, index) => (
+            <MediaCardSkeleton key={index} />
+          ))}
+        </div>
+      );
     }
     if (!loading && filteredResults.length === 0 && initialQuery) {
       return (
