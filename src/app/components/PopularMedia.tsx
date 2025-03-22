@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { MediaDetail } from "@/types/MediaDetail";
 import MediaCard from "@/app/components/MediaCard";
-import Loader from "@/app/components/icons/Loader";
+import MediaCardSkeleton from "@/app/components/MediaCardSkeleton";
 
 type MediaType = "movie" | "tv";
 type ContentType = "top-rated" | "trending";
@@ -149,8 +149,10 @@ export default function PopularMedia() {
 
           {/* Results Grid */}
           {loading ? (
-            <div className="flex justify-center items-center min-h-[200px]">
-              <Loader />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[...Array(4)].map((_, index) => (
+                <MediaCardSkeleton key={index} />
+              ))}
             </div>
           ) : error ? (
             <div className="text-red-500 text-center">{error}</div>

@@ -18,6 +18,7 @@ type EnrichedData = {
   writer?: string | null;
   rated?: string | null;
   year?: string | null;
+  plot?: string | null;
   ratings?: Array<{
     Source: string;
     Value: string;
@@ -117,6 +118,7 @@ export async function getEnrichedMediaData(tmdbData: MediaDetail) {
           writer: omdbData.Writer,
           rated: omdbData.Rated,
           year: omdbData.Year,
+          plot: omdbData.Plot,
         };
       }
     }
