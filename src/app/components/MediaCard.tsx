@@ -5,7 +5,7 @@ import Image from "next/image";
 
 import Link from "next/link";
 
-import { SearchResult } from "@/types/SearchResult";
+import { MediaDetail } from "@/types/MediaDetail";
 import {
   parseRatings,
   isValidRating,
@@ -15,6 +15,7 @@ import {
 export interface MediaCardProps {
   result: {
     id: string | number;
+    tmdbId: string | number;
     media_type?: string;
     title?: string;
     name?: string;
@@ -32,7 +33,7 @@ export interface MediaCardProps {
     }>;
   };
   showDeleteButton?: boolean;
-  onDelete?: (item: SearchResult) => void;
+  onDelete?: (item: MediaDetail) => void;
   isOwner?: boolean;
 }
 
@@ -68,11 +69,11 @@ const MediaCard: React.FC<MediaCardProps> = ({
   function handleDeleteClick(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    onDelete?.(result as SearchResult);
+    onDelete?.(result as MediaDetail);
   }
 
   return (
-    <Link className="flex" href={`/protected/${mediaType}/${result.id}`}>
+    <Link className="flex" href={`/protected/${mediaType}/${result.tmdbId}`}>
       <div
         key={result.id}
         className={`

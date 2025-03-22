@@ -40,10 +40,12 @@ export interface Credits {
 
 export interface MediaDetail {
   // Common fields
-  id: number;
+  id: number | string;
+  tmdbId: string;
   adult?: boolean;
   backdrop_path?: string;
   poster_path?: string;
+  media_type: "movie" | "tv";
   overview?: string;
   homepage?: string;
   rated?: string;
