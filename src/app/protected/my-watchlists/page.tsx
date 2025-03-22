@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Loader from "@/app/components/icons/Loader";
 import { Watchlist } from "@/types/Watchlist";
 
@@ -113,26 +114,50 @@ export default function MyWatchlistsPage() {
       {/* OVERLAY */}
       <div className="absolute inset-0 bg-black opacity-80" />
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
-        {/* Header row: title on left, create button on right */}
+        {/* Header row: title on left, buttons on right */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-semibold">Personal Watchlists</h1>
-          <button
-            onClick={handleOpenModal}
-            className="
-              bg-gray-200 
-              text-black 
-              rounded-full 
-              px-4 
-              py-1.5 
-              hover:bg-[#444]
-              hover:text-white 
-              transition-colors 
-              duration-300 
-              ease-in-out
-            "
-          >
-            Create New Watchlist
-          </button>
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={handleOpenModal}
+              className="
+                bg-gray-200 
+                text-black 
+                rounded-full 
+                px-4 
+                py-1.5 
+                hover:bg-[#444]
+                hover:text-white 
+                transition-colors 
+                duration-300 
+                ease-in-out
+              "
+            >
+              Create New Watchlist
+            </button>
+            <Link
+              href="/protected/watchlists"
+              className="
+                text-gray-200 
+                hover:text-white 
+                flex 
+                items-center 
+                px-4
+                py-1.5
+                text-lg
+                border
+                border-transparent
+                hover:border-white
+                rounded
+                transition-all
+                duration-300
+                ease-in-out
+              "
+            >
+              All User Watchlists
+              <span className="ml-1">→</span>
+            </Link>
+          </div>
         </div>
 
         {/* If no watchlists */}
