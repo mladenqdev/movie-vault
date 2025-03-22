@@ -47,6 +47,7 @@ export interface MediaDetail {
   poster_path?: string;
   media_type: "movie" | "tv";
   overview?: string;
+  plot?: string;
   homepage?: string;
   rated?: string;
   genres?: Array<string>;

@@ -116,6 +116,7 @@ model CachedEnrichedMedia {
   writer      String?
   rated       String?
   year        String?
+  plot        String?
   
   ratings     Json?
 
