@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { SearchResult } from "@/types/SearchResult";
+import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
+import { MediaDetail } from "@/types/MediaDetail";
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
-const OMDB_API_KEY = process.env.OMDB_API_KEY;
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const mediaType = searchParams.get("mediaType") || "movie";
 
-    if (!TMDB_API_KEY || !OMDB_API_KEY) {
-      console.error("Missing API key(s)");
+    if (!TMDB_API_KEY) {
+      console.error("Missing TMDB API key");
       return NextResponse.json(
         { error: "Server configuration error" },
         { status: 500 }
@@ -32,55 +32,14 @@ export async function GET(request: Request) {
     }
 
     // Filter results based on mediaType if specified
-    let results = data.results;
+    let results = data.results as MediaDetail[];
     if (mediaType !== "all") {
-      results = results.filter(
-        (item: SearchResult) => item.media_type === mediaType
-      );
+      results = results.filter((item) => item.media_type === mediaType);
     }
 
-    // Transform and enrich results with OMDB data
+    // Enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
-      results.map(async (item: SearchResult) => {
-        const baseResult = {
-          ...item,
-          ratings: item.vote_average
-            ? [
-                {
-                  Source: "TMDB",
-                  Value: `${item.vote_average.toFixed(1)}/10`,
-                },
-              ]
-            : [],
-        };
-
-        try {
-          // Get IMDB ID for the item
-          const mediaTypeForId = item.media_type || mediaType;
-          const externalIdsUrl = `https://api.themoviedb.org/3/${mediaTypeForId}/${item.id}/external_ids?api_key=${TMDB_API_KEY}`;
-          const externalIdsRes = await fetch(externalIdsUrl);
-          const externalIds = await externalIdsRes.json();
-
-          if (externalIds.imdb_id) {
-            // Fetch OMDB data
-            const omdbUrl = `http://www.omdbapi.com/?i=${externalIds.imdb_id}&apikey=${OMDB_API_KEY}`;
-            const omdbRes = await fetch(omdbUrl);
-            const omdbData = await omdbRes.json();
-
-            if (omdbData.Response === "True") {
-              // Add OMDB ratings
-              baseResult.ratings = [
-                ...baseResult.ratings,
-                ...(omdbData.Ratings || []),
-              ];
-            }
-          }
-        } catch (err) {
-          console.error("Error fetching external data:", err);
-        }
-
-        return baseResult;
-      })
+      results.map((item) => getEnrichedMediaData(item as MediaDetail))
     );
 
     return NextResponse.json({

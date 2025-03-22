@@ -1,16 +1,16 @@
 import { WatchlistMedia } from "@/types/Watchlist";
-import { SearchResult } from "@/types/SearchResult";
+import { MediaDetail } from "@/types/MediaDetail";
 
 /**
  * Convert a WatchlistMedia item into a SearchResult-like shape
  * so it can be used with components expecting SearchResult.
  */
-export function watchlistToSearchResult(item: WatchlistMedia): SearchResult {
+export function watchlistToMediaDetail(item: WatchlistMedia): MediaDetail {
   return {
-    id: Number(item.tmdbId), // or parseInt if needed
+    id: item.id,
+    tmdbId: item.tmdbId,
     media_type: item.mediaType as "movie" | "tv", // "movie" or "tv"
     title: item.title,
-    // We can place watchlist's "released" into release_date
     release_date: item.released || "",
     overview: item.overview || "",
     poster_path: item.posterPath
