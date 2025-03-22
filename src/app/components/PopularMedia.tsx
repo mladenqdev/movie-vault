@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { SearchResult } from "@/types/SearchResult";
+import { MediaDetail } from "@/types/MediaDetail";
 import MediaCard from "@/app/components/MediaCard";
 import Loader from "@/app/components/icons/Loader";
 
@@ -9,7 +9,7 @@ type ContentType = "top-rated" | "trending";
 // Create a type for our cached results
 type CachedResults = {
   [K in MediaType]: {
-    [C in ContentType]: SearchResult[];
+    [C in ContentType]: MediaDetail[];
   };
 };
 

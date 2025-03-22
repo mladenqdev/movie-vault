@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SearchResult } from "@/types/SearchResult";
+import { MediaDetail } from "@/types/MediaDetail";
 
 import SearchIcon from "@/app/components/icons/SearchIcon";
 import Loader from "@/app/components/icons/Loader";
@@ -16,7 +16,7 @@ const SearchResultsPage = () => {
   const initialQuery = searchParams.get("query") || "";
   const [searchTerm, setSearchTerm] = useState(initialQuery);
 
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<MediaDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<"movie" | "tv">("movie");
 

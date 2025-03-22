@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
+import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
-const OMDB_API_KEY = process.env.OMDB_API_KEY;
 
 export const GET = async (request: Request, context: unknown) => {
   const { params } = context as { params: { media: string; id: string } };
@@ -19,47 +19,10 @@ export const GET = async (request: Request, context: unknown) => {
     }
     const tmdbData = await tmdbRes.json();
 
-    let mergedRatings: Array<{ Source: string; Value: string }> = [];
+    // Use our enrichment function to handle OMDB data and caching
+    const enrichedData = await getEnrichedMediaData(tmdbData);
 
-    const imdbId = tmdbData?.external_ids?.imdb_id;
-
-    if (imdbId) {
-      const omdbRes = await fetch(
-        `https://www.omdbapi.com/?i=${imdbId}&apikey=${OMDB_API_KEY}`
-      );
-      if (omdbRes.ok) {
-        const omdbData = await omdbRes.json();
-
-        if (Array.isArray(omdbData.Ratings)) {
-          mergedRatings = [...omdbData.Ratings];
-        }
-
-        // merge additional OMDb fields into tmdbData
-        tmdbData.cast = omdbData.Actors;
-        tmdbData.released = omdbData.Released;
-        tmdbData.countries = omdbData.Country;
-        tmdbData.genres = omdbData.Genre;
-        tmdbData.director = omdbData.Director;
-        tmdbData.writer = omdbData.Writer;
-        tmdbData.rated = omdbData.Rated;
-        tmdbData.year = omdbData.Year;
-      } else {
-        console.warn(`OMDb fetch failed for IMDb ID: ${imdbId}`);
-      }
-    }
-    if (typeof tmdbData.vote_average === "number") {
-      const tmdbRating = tmdbData.vote_average.toFixed(1);
-      mergedRatings.push({
-        Source: "TMDB",
-        Value: `${tmdbRating}/10`,
-      });
-    }
-
-    tmdbData.ratings = mergedRatings;
-
-    // Optionally merge local reviews/discussions here
-
-    return NextResponse.json(tmdbData);
+    return NextResponse.json(enrichedData);
   } catch (error) {
     console.error("Error fetching detail data:", error);
     return NextResponse.json(
