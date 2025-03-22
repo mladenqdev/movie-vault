@@ -8,14 +8,14 @@ import SearchIcon from "@/app/components/icons/SearchIcon";
 import { useDebounce } from "use-debounce";
 
 import { Watchlist, WatchlistMedia } from "@/types/Watchlist";
-import { SearchResult } from "@/types/SearchResult";
+import { MediaDetail } from "@/types/MediaDetail";
 
 import MediaCard from "@/app/components/MediaCard";
 
 import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
-import { watchlistToSearchResult } from "@/lib/helpers/typeConversion";
+import { watchlistToMediaDetail } from "@/lib/helpers/typeConversion";
 import { isOlderThanMonth } from "@/lib/helpers/dateUtils";
 
 async function refreshWatchlistItems(watchlist: Watchlist) {
@@ -67,7 +67,7 @@ export default function SingleWatchlistPage() {
   // Search state
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchResults, setSearchResults] = useState<MediaDetail[]>([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
 
   // Ref for the search dropdown container (to detect outside clicks)
@@ -157,16 +157,16 @@ export default function SingleWatchlistPage() {
     setSearchTerm(e.target.value);
   }
 
-  async function handleDelete(item: SearchResult) {
+  async function handleDelete(item: MediaDetail) {
     if (!watchlist) return;
 
     // 5A) find the watchlist item with watchlistItem.tmdbId === item.id
     const foundItem = watchlist.mediaItems.find(
-      (wm) => wm.tmdbId === String(item.id)
+      (wm) => wm.tmdbId === String(item.tmdbId)
     );
 
     if (!foundItem) {
-      console.warn("Item not found in watchlist:", item.id);
+      console.warn("Item not found in watchlist:", item.tmdbId);
       return;
     }
 
@@ -199,9 +199,9 @@ export default function SingleWatchlistPage() {
   }
 
   // Add an item to the watchlist locally (updating local state instead of re-fetching)
-  async function handleAddItem(item: SearchResult) {
+  async function handleAddItem(item: MediaDetail) {
     const mediaType = item.media_type;
-    const tmdbId = String(item.id);
+    const tmdbId = String(item.tmdbId);
     const title = item.title || item.name || item.original_title || "Untitled";
     const posterPath = item.poster_path
       ? `https://image.tmdb.org/t/p/w500/${item.poster_path}`
@@ -256,7 +256,7 @@ export default function SingleWatchlistPage() {
     return (
       <div className="space-y-6 sm:space-y-6">
         {watchlist.mediaItems.map((item) => {
-          const converted = watchlistToSearchResult(item);
+          const converted = watchlistToMediaDetail(item);
 
           return (
             <MediaCard

@@ -28,8 +28,8 @@ const VideoPlayerModal = ({
 
   if (!isOpen) return null;
 
-  const baseUrl = "https://proxy.garageband.rocks/embed";
-  // using a temporary proxy for https://vidsrc.xyz, to reduce amount of ads, at some point it will probably expire, will need to consider purchasing a custom domain as that seems to be the only way to use vidsrc ads-free play, per their website
+  const baseUrl = "https://movie-vault-proxy.mldnq.com/embed";
+  // proxy private domain for https://vidsrc.io, to reduce amount of ads, expires on 22.03.2026
 
   const videoUrl = `${baseUrl}/${
     mediaType === "movie" ? "movie" : "tv"
@@ -59,7 +59,7 @@ const VideoPlayerModal = ({
           title="Video player"
           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
-          referrerPolicy="origin"
+          // referrerPolicy="origin"
         />
       </div>
     </div>

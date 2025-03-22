@@ -102,3 +102,26 @@ model Upvote {
   @@unique([userId, reviewId])
 }
 
+model CachedEnrichedMedia {
+  id          String   @id @default(uuid())
+  tmdbId      String   @unique
+  imdbId      String?
+  
+  // OMDB enriched fields
+  cast        String?
+  released    String?
+  countries   String?
+  genres      String?
+  director    String?
+  writer      String?
+  rated       String?
+  year        String?
+  
+  ratings     Json?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tmdbId])
+}
+
