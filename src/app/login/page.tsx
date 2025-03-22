@@ -6,6 +6,8 @@ import { loginSchema } from "@/lib/validation/loginSchema";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Loader from "@/app/components/icons/Loader";
+import { useState } from "react";
 
 import { useNotification } from "@/contexts/NotificationContext";
 
@@ -17,6 +19,7 @@ type LoginFormInputs = {
 export default function LoginPage() {
   const router = useRouter();
   const { showNotification } = useNotification();
+  const [isLoading, setIsLoading] = useState(false);
 
   const {
     register,
@@ -28,6 +31,7 @@ export default function LoginPage() {
   });
 
   async function onSubmit(data: LoginFormInputs) {
+    setIsLoading(true);
     const res = await signIn("credentials", {
       email: data.email,
       password: data.password,
@@ -40,6 +44,7 @@ export default function LoginPage() {
         message: "Invalid credentials",
         type: "error",
       });
+      setIsLoading(false);
     }
   }
 
@@ -112,6 +117,7 @@ export default function LoginPage() {
         <div className="flex items-center justify-between mt-6">
           <button
             type="submit"
+            disabled={isLoading}
             className="
               bg-gray-200 
               text-black 
@@ -123,9 +129,15 @@ export default function LoginPage() {
               transition-colors 
               duration-300 
               ease-in-out
+              disabled:opacity-50
+              disabled:cursor-not-allowed
+              min-w-[80px]
+              flex
+              justify-center
+              items-center
             "
           >
-            Sign In
+            {isLoading ? <Loader /> : "Sign In"}
           </button>
           <button
             type="button"
