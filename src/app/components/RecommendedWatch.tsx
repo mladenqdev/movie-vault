@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { MediaDetail } from "@/types/MediaDetail";
 import MediaCard from "./MediaCard";
-import Loader from "./icons/Loader";
+import MediaCardSkeleton from "./skeletons/MediaCardSkeleton";
 
 interface RecommendedWatchProps {
   media: string;
@@ -36,7 +36,11 @@ const RecommendedWatch = ({ media, id }: RecommendedWatchProps) => {
       </h2>
       <div className="grid grid-cols-1 gap-4">
         {loading ? (
-          <Loader />
+          <div className="space-y-4">
+            {[...Array(2)].map((_, index) => (
+              <MediaCardSkeleton key={index} />
+            ))}
+          </div>
         ) : recommendations.length === 0 ? (
           <p className="text-gray-400">No recommendations available.</p>
         ) : (

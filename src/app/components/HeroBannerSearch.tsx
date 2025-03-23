@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-export default function HeroBannerSearch() {
+const HeroBannerSearch = () => {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
@@ -85,8 +85,12 @@ export default function HeroBannerSearch() {
           Millions of movies and TV shows to discover. Explore now.
         </p>
 
-        {/* Search bar container */}
-        <div className="flex items-center mb-4">
+        {/* search bar container */}
+        <div
+          className="flex items-center mb-4"
+          role="search"
+          aria-label="Search movies and TV shows"
+        >
           <input
             style={{
               background: "linear-gradient(170deg, #333, #333 50%, #eee)",
@@ -113,6 +117,7 @@ export default function HeroBannerSearch() {
               focus:outline-none 
               focus:ring-0
             "
+            aria-label="Search input"
           />
           <button
             onClick={handleSearch}
@@ -129,6 +134,7 @@ export default function HeroBannerSearch() {
               ease-in-out
               bg-opacity-80
             "
+            aria-label="Submit search"
           >
             Search
           </button>
@@ -139,4 +145,6 @@ export default function HeroBannerSearch() {
       </div>
     </div>
   );
-}
+};
+
+export default HeroBannerSearch;
