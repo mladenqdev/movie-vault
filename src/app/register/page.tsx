@@ -1,3 +1,4 @@
+// app/register/page.tsx
 "use client";
 
 import { useForm, SubmitHandler } from "react-hook-form";
@@ -7,18 +8,22 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Loader from "@/app/components/icons/Loader";
 import { useState } from "react";
-
+import EyeIcon from "@/app/components/icons/EyeIcon";
+import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
 import { useNotification } from "@/contexts/NotificationContext";
 
 type RegisterFormInputs = {
   email: string;
   password: string;
+  confirmPassword: string;
 };
 
-export default function RegisterPage() {
+const RegisterPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -26,36 +31,48 @@ export default function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormInputs>({
     resolver: yupResolver(registerSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { email: "", password: "", confirmPassword: "" },
   });
 
   const onSubmit: SubmitHandler<RegisterFormInputs> = async (data) => {
     setIsLoading(true);
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    if (res.ok) {
-      router.push("/login");
-      showNotification({
-        message: "You have successfuly registered an account!",
-        type: "success",
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+        }),
       });
-    } else {
+
       const responseData = await res.json();
+
+      if (res.ok) {
+        router.push("/login");
+        showNotification({
+          message: "You have successfully registered an account!",
+          type: "success",
+        });
+      } else {
+        showNotification({
+          message: responseData.error || "Failed to register",
+          type: "error",
+        });
+        setIsLoading(false);
+      }
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Network error. Please try again.";
       showNotification({
-        message: responseData.error || "Failed to register",
+        message: errorMessage,
         type: "error",
       });
       setIsLoading(false);
     }
   };
-
-  function handleLogin() {
-    router.push("/login");
-  }
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-gray-200 px-4">
@@ -68,6 +85,7 @@ export default function RegisterPage() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="relative z-10 w-full sm:w-96 bg-white bg-opacity-70 text-black p-6 rounded shadow-md"
+        noValidate
       >
         <div className="mb-4 flex flex-col items-center">
           <Image
@@ -92,31 +110,103 @@ export default function RegisterPage() {
             type="email"
             placeholder="example@example.com"
             {...register("email")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
-            required
+            className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
+            aria-invalid={errors.email ? "true" : "false"}
+            aria-describedby={errors.email ? "email-error" : undefined}
           />
           {errors.email && (
-            <p className="text-red-600 text-sm mt-1">{errors.email.message}</p>
+            <p
+              className="text-red-600 text-sm mt-1"
+              id="email-error"
+              role="alert"
+            >
+              {errors.email.message}
+            </p>
           )}
         </div>
 
-        <div className="mb-6">
+        <div className="mb-4">
           <label
             htmlFor="password"
             className="block mb-2 font-semibold text-gray-700"
           >
             Password
           </label>
-          <input
-            id="password"
-            type="password"
-            {...register("password")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
-            required
-          />
+          <div className="relative">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              {...register("password")}
+              className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              aria-invalid={errors.password ? "true" : "false"}
+              aria-describedby={errors.password ? "password-error" : undefined}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeSlashIcon width={20} height={20} />
+              ) : (
+                <EyeIcon width={20} height={20} />
+              )}
+            </button>
+          </div>
           {errors.password && (
-            <p className="text-red-600 text-sm mt-1">
+            <p
+              className="text-red-600 text-sm mt-1"
+              id="password-error"
+              role="alert"
+            >
               {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        <div className="mb-6">
+          <label
+            htmlFor="confirmPassword"
+            className="block mb-2 font-semibold text-gray-700"
+          >
+            Confirm Password
+          </label>
+          <div className="relative">
+            <input
+              id="confirmPassword"
+              type={showConfirmPassword ? "text" : "password"}
+              {...register("confirmPassword")}
+              className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              aria-invalid={errors.confirmPassword ? "true" : "false"}
+              aria-describedby={
+                errors.confirmPassword ? "confirm-password-error" : undefined
+              }
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800"
+              aria-label={
+                showConfirmPassword
+                  ? "Hide confirm password"
+                  : "Show confirm password"
+              }
+            >
+              {showConfirmPassword ? (
+                <EyeSlashIcon width={20} height={20} />
+              ) : (
+                <EyeIcon width={20} height={20} />
+              )}
+            </button>
+          </div>
+          {errors.confirmPassword && (
+            <p
+              className="text-red-600 text-sm mt-1"
+              id="confirm-password-error"
+              role="alert"
+            >
+              {errors.confirmPassword.message}
             </p>
           )}
         </div>
@@ -142,19 +232,24 @@ export default function RegisterPage() {
               flex
               justify-center
               items-center
+              focus:outline-none
+              focus:ring-2
+              focus:ring-gray-400
             "
           >
             {isLoading ? <Loader /> : "Register"}
           </button>
           <button
             type="button"
-            onClick={handleLogin}
-            className="text-gray-400 hover:underline"
+            onClick={() => router.push("/login")}
+            className="text-gray-600 hover:text-gray-800 hover:underline focus:outline-none focus:ring-2 focus:ring-gray-400 rounded px-2"
           >
-            Login Form
+            Already have an account?
           </button>
         </div>
       </form>
     </div>
   );
-}
+};
+
+export default RegisterPage;

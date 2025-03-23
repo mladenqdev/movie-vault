@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -41,6 +41,18 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
 
   const watchedProfileImage = watch("profileImage");
 
+  // Handle escape key
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [onClose]);
+
   async function onSubmit(data: ProfileFormInputs) {
     setUpdating(true);
     const res = await fetch("/api/user/update", {
@@ -55,19 +67,20 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     if (res.ok) {
       const responseData = await res.json();
       setUser(responseData.user);
-      setUpdating(false);
       showNotification({
         message: "Profile updated successfully!",
         type: "success",
       });
     } else {
       const responseData = await res.json();
-      setUpdating(false);
+
       showNotification({
         message: responseData.error || "Update failed",
         type: "error",
       });
     }
+
+    setUpdating(false);
   }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -83,18 +96,26 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
       body: formData,
     });
 
-    setUpdating(false);
-
     if (res.ok) {
       const data = await res.json();
       setValue("profileImage", data.url, { shouldDirty: true });
     } else {
-      console.error("File upload failed");
+      showNotification({
+        message: "File upload failed",
+        type: "error",
+      });
     }
+
+    setUpdating(false);
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 z-40" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/30 z-40"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
       <div
         style={{
           background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
@@ -110,13 +131,13 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
       >
         <button
           onClick={onClose}
-          className="absolute top-2 right-2 text-4xl text-gray-400 hover:text-gray-200"
-          aria-label="Close"
+          className="absolute top-[-3px] right-2 text-4xl text-gray-400 hover:text-gray-200"
+          aria-label="Close profile drawer"
         >
           &times;
         </button>
 
-        {/* Profile Info Section */}
+        {/* profile info section */}
         <div className="mb-6 border-b border-gray-700 pb-4">
           <p>
             <span>Email:</span>{" "}
@@ -140,52 +161,71 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
           </div>
         </div>
 
-        {/* Form Section for Updating Profile */}
+        {/* update profile form */}
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col space-y-4"
         >
           <div>
-            <label className="block mb-1">Update Username</label>
+            <label htmlFor="username" className="block mb-1">
+              Update Username
+            </label>
             <input
+              id="username"
               type="text"
               placeholder="New username"
               {...register("profileUsername")}
               className="w-full p-2 bg-gray-500 text-white rounded2"
               style={{ outlineColor: "black" }}
+              aria-invalid={!!errors.profileUsername}
+              aria-describedby={
+                errors.profileUsername ? "username-error" : undefined
+              }
             />
             {errors.profileUsername && (
-              <p className="text-red-600 text-sm mt-1">
+              <p id="username-error" className="text-red-600 text-sm mt-1">
                 {errors.profileUsername.message}
               </p>
             )}
           </div>
           <div>
-            <label className="block mb-1">Update Password</label>
+            <label htmlFor="new-password" className="block mb-1">
+              Update Password
+            </label>
             <input
+              id="new-password"
               type="password"
               autoComplete="new-password"
               placeholder="New password"
               {...register("profilePassword")}
               className="w-full p-2 bg-gray-500 text-white rounded"
               style={{ outlineColor: "black" }}
+              aria-invalid={!!errors.profilePassword}
+              aria-describedby={
+                errors.profilePassword ? "password-error" : undefined
+              }
             />
             {errors.profilePassword && (
-              <p className="text-red-600 text-sm mt-1">
+              <p id="password-error" className="text-red-600 text-sm mt-1">
                 {errors.profilePassword.message}
               </p>
             )}
           </div>
           <div>
-            <label className="block mb-1">Update Profile Image</label>
+            <label htmlFor="image" className="block mb-1">
+              Update Profile Image
+            </label>
             <input
+              id="image"
               type="file"
               accept="image/*"
               onChange={handleFileChange}
               className="w-full p-2 bg-gray-500 text-white rounded"
+              aria-invalid={!!errors.profileImage}
+              aria-describedby={errors.profileImage ? "image-error" : undefined}
             />
             {errors.profileImage && (
-              <p className="text-red-600 text-sm mt-1">
+              <p id="image-error" className="text-red-600 text-sm mt-1">
                 {errors.profileImage.message}
               </p>
             )}
@@ -204,6 +244,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
                   ? "opacity-50 text-white bg-gray-600 hover:bg-gray-600 hover:text-white  cursor-not-allowed"
                   : ""
               }`}
+            aria-disabled={!isDirty || updating}
           >
             {updating ? <Loader /> : "Save"}
           </button>

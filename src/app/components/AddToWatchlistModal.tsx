@@ -19,6 +19,19 @@ interface AddToWatchlistModalProps {
   }>;
 }
 
+const WatchlistSkeleton = () => (
+  <div className="space-y-2">
+    {[1, 2].map((i) => (
+      <div
+        key={i}
+        className="p-3 bg-gray-900/50 rounded-lg animate-pulse flex items-center"
+      >
+        <div className="h-4 bg-gray-700/50 rounded w-3/4"></div>
+      </div>
+    ))}
+  </div>
+);
+
 export default function AddToWatchlistModal({
   isOpen,
   onClose,
@@ -38,7 +51,7 @@ export default function AddToWatchlistModal({
   const [creating, setCreating] = useState<boolean>(false);
   const [adding, setAdding] = useState<boolean>(false);
 
-  // Fetch user's watchlists when the modal opens.
+  // fetch user's watchlists when the modal opens.
   useEffect(() => {
     if (isOpen) {
       async function fetchUserWatchlists() {
@@ -60,7 +73,7 @@ export default function AddToWatchlistModal({
     }
   }, [isOpen]);
 
-  // Function to add the current media to a watchlist.
+  // function to add the current media to a watchlist
   async function handleAddToWatchlist(watchlistId: string) {
     setAdding(true);
     try {
@@ -89,7 +102,7 @@ export default function AddToWatchlistModal({
     }
   }
 
-  // Function to create a new watchlist and add the media to it.
+  // creates a new watchlist and adds the media to it
   async function handleCreateWatchlist(e: FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) {
@@ -107,11 +120,11 @@ export default function AddToWatchlistModal({
         throw new Error("Failed to create watchlist");
       }
       const created = await res.json();
-      // Ensure mediaItems is present
+      // ensure mediaItems is present
       if (!("mediaItems" in created)) {
         created.mediaItems = [];
       }
-      // Add media to the newly created watchlist.
+      // add media to the newly created watchlist.
       await handleAddToWatchlist(created.id);
       onClose();
     } catch (error) {
@@ -129,111 +142,44 @@ export default function AddToWatchlistModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md bg-gray-900 p-4 rounded shadow-lg"
+        style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
+        className="relative w-full max-w-md p-6 rounded-lg shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute top-2 right-2 text-gray-400 hover:text-gray-200 text-2xl"
+          className="absolute top-[-3px] right-[8px] text-gray-400 hover:text-gray-200 text-2xl"
         >
           &times;
         </button>
-        <h2 className="text-xl font-bold mb-4 text-white">Add to Watchlist</h2>
+        <h2 className="text-2xl font-semibold mb-6 text-white">
+          Add to Watchlist
+        </h2>
 
         {loadingWatchlists ? (
-          <Loader />
+          <WatchlistSkeleton />
         ) : (
           <>
-            {/* If there are existing watchlists and the create form is not showing */}
+            {/* existing watchlists */}
             {userWatchlists.length > 0 && !showCreateForm ? (
-              <>
+              <div className="flex-col">
                 <ul className="space-y-2">
                   {userWatchlists.map((wl) => (
                     <li
                       key={wl.id}
-                      className="p-2 bg-gray-800 rounded hover:bg-gray-700 cursor-pointer text-white"
+                      className="p-3 bg-gray-900/50 rounded-lg hover:bg-gray-700 cursor-pointer text-white transition-colors duration-200 flex items-center justify-between"
                       onClick={() => handleAddToWatchlist(wl.id)}
                     >
-                      {wl.title}
+                      <span>{wl.title}</span>
+                      {adding && <Loader />}
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4">
+                <div className="mt-6">
                   <button
                     onClick={() => setShowCreateForm(true)}
                     className="
-                      bg-gray-200 
-                      text-black 
-                      rounded-full 
-                      px-4 
-                      py-1.5 
-                      hover:bg-[#444]
-                      hover:text-white 
-                      transition-colors 
-                      duration-300 
-                      ease-in-out
-                      w-full
-                      text-center
-                    "
-                  >
-                    Create a new Watchlist
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                {userWatchlists.length === 0 && !showCreateForm && (
-                  <div className="mb-4 text-white">
-                    You have no watchlists.
-                    <button
-                      onClick={() => setShowCreateForm(true)}
-                      className="
-                        bg-gray-200 
-                        text-black 
-                        rounded-full 
-                        px-4 
-                        py-1.5 
-                        hover:bg-[#444]
-                        hover:text-white 
-                        transition-colors 
-                        duration-300 
-                        ease-in-out
-                        ml-2
-                      "
-                    >
-                      Create a Watchlist
-                    </button>
-                  </div>
-                )}
-                {showCreateForm && (
-                  <form onSubmit={handleCreateWatchlist} className="space-y-4">
-                    <div>
-                      <label className="block mb-1 text-white">Title</label>
-                      <input
-                        type="text"
-                        value={newTitle}
-                        onChange={(e) => setNewTitle(e.target.value)}
-                        className="w-full p-2 bg-gray-700 text-white rounded"
-                        placeholder="Watchlist Title"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block mb-1 text-white">
-                        Description (optional)
-                      </label>
-                      <textarea
-                        value={newDescription}
-                        onChange={(e) => setNewDescription(e.target.value)}
-                        className="w-full p-2 bg-gray-700 text-white rounded"
-                        placeholder="Watchlist Description"
-                      />
-                    </div>
-                    <div className="flex justify-between">
-                      <button
-                        type="submit"
-                        className="
-                          bg-gray-200 
+                                             bg-gray-200 
                           text-black 
                           rounded-full 
                           px-4 
@@ -244,18 +190,108 @@ export default function AddToWatchlistModal({
                           duration-300 
                           ease-in-out
                           disabled:opacity-50
-                          disabled:hover:bg-gray-200
-                          disabled:hover:text-black
-                          mr-4
-                        "
+                          disabled:cursor-not-allowed
+                          w-full
+                          flex
+                          justify-center
+                          items-center
+                    "
+                  >
+                    Create a new Watchlist
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {userWatchlists.length === 0 && !showCreateForm && (
+                  <div className="flex flex-col items-center gap-4 text-white">
+                    <p>You have no watchlists.</p>
+                    <button
+                      onClick={() => setShowCreateForm(true)}
+                      className="
+                           bg-gray-200 
+                          text-black 
+                          rounded-full 
+                          px-4 
+                          py-1.5 
+                          hover:bg-[#444]
+                          hover:text-white 
+                          transition-colors 
+                          duration-300 
+                          ease-in-out
+                          disabled:opacity-50
+                          disabled:cursor-not-allowed
+                          w-full
+                          flex
+                          justify-center
+                          items-center
+                      "
+                    >
+                      Create a Watchlist
+                    </button>
+                  </div>
+                )}
+                {showCreateForm && (
+                  <form onSubmit={handleCreateWatchlist} className="space-y-4">
+                    <div>
+                      <label className="block mb-2 text-sm font-medium text-white">
+                        Title
+                      </label>
+                      <input
+                        style={{ outlineColor: "black" }}
+                        type="text"
+                        value={newTitle}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        className="w-full p-2.5 bg-gray-800/50 text-white rounded-lg border border-gray-700 focus:ring-1 focus:ring-gray-600 focus:border-gray-600"
+                        placeholder="Watchlist Title"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-2 text-sm font-medium text-white">
+                        Description (optional)
+                      </label>
+                      <textarea
+                        style={{ outlineColor: "black" }}
+                        value={newDescription}
+                        onChange={(e) => setNewDescription(e.target.value)}
+                        className="w-full p-2.5 bg-gray-800/50 text-white rounded-lg border border-gray-700 focus:ring-1 focus:ring-gray-600 focus:border-gray-600"
+                        placeholder="Watchlist Description"
+                        rows={3}
+                      />
+                    </div>
+                    <div className="flex justify-between">
+                      <button
+                        type="submit"
                         disabled={creating}
+                        className="
+                           bg-gray-200 
+                          text-black 
+                          rounded-full 
+                          px-4 
+                          py-1.5 
+                          hover:bg-[#444]
+                          hover:text-white 
+                          transition-colors 
+                          duration-300 
+                          ease-in-out
+                          disabled:opacity-50
+                          disabled:cursor-not-allowed
+                          min-w-[190px]
+                          flex
+                          justify-center
+                          items-center
+                        "
                       >
-                        {creating || adding ? <Loader /> : "Create and Add"}
+                        {creating ? <Loader /> : "Create and add Media"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowCreateForm(false)}
-                        className="text-gray-400 hover:underline"
+                        className="
+                         text-white hover:underline focus:outline-none rounded px-2
+                          ml-4
+                        "
                       >
                         Cancel
                       </button>

@@ -1,11 +1,18 @@
 "use client";
+// src/app/protected/[media]/[id]/page.tsx
 
-import { useParams } from "next/navigation";
+// core
 import { useEffect, useState, useCallback } from "react";
+import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import Loader from "@/app/components/icons/Loader";
+import { useNotification } from "@/contexts/NotificationContext";
 
+// types
+import { MediaDetail } from "@/types/MediaDetail";
+import { TMDBReview } from "@/types/TMDBReview";
+
+// utility
 import {
   parseRatings,
   isValidRating,
@@ -13,21 +20,23 @@ import {
 } from "@/lib/helpers/ratings";
 import { formatRuntime } from "@/lib/helpers/formatting";
 
-import { MediaDetail } from "@/types/MediaDetail";
-import { TMDBReview } from "@/types/TMDBReview";
+// icons and components
+import Loader from "@/app/components/icons/Loader";
+import PlayIcon from "@/app/components/icons/PlayIcon";
+
+import MediaDetailsSkeleton from "@/app/components/skeletons/MediaDetailsSkeleton";
 import ReviewModal from "@/app/components/ReviewModal";
 import AddToWatchlistModal from "@/app/components/AddToWatchlistModal";
 import MediaRating from "@/app/components/MediaRating";
 import VideoPlayerModal from "@/app/components/VideoPlayerModal";
-import PlayIcon from "@/app/components/icons/PlayIcon";
 import ReadOnlyReviewModal from "@/app/components/ReadOnlyReviewModal";
 import ExternalReviews from "@/app/components/ExternalReviews";
 import RecommendedWatch from "@/app/components/RecommendedWatch";
 
 const DetailPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
+  const { showNotification } = useNotification();
   const [data, setData] = useState<MediaDetail | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +53,9 @@ const DetailPage = () => {
   const [trailerKey, setTrailerKey] = useState<string | undefined>(undefined);
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
 
+  // add to watchlist modal
+  const [showAddModal, setShowAddModal] = useState(false);
+
   // reviews
   const [showReview, setShowReview] = useState(false);
   const [reviewLoading, setReviewLoading] = useState(false);
@@ -52,7 +64,7 @@ const DetailPage = () => {
     content: string;
   } | null>(null);
 
-  // External review modal state
+  // external review modal state
   const [selectedExternalReview, setSelectedExternalReview] =
     useState<TMDBReview | null>(null);
 
@@ -159,14 +171,25 @@ const DetailPage = () => {
           content: reviewData.content,
         }),
       });
+
       if (!res.ok) {
-        throw new Error("Failed to save review");
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to save review");
       }
-      fetchUserReview();
+
+      await fetchUserReview();
       setShowReview(false);
+      showNotification({
+        message: "Your review has been saved!",
+        type: "success",
+      });
     } catch (error) {
       console.error("Error saving review:", error);
-      // Optionally show an error notification
+      showNotification({
+        message:
+          error instanceof Error ? error.message : "Failed to save review",
+        type: "error",
+      });
     }
   };
 
@@ -198,7 +221,7 @@ const DetailPage = () => {
     }
   }, [data, media]);
 
-  if (loading) return <Loader />;
+  if (loading) return <MediaDetailsSkeleton />;
   if (error || !data) return <p>Error: {error || "Data not found"}</p>;
 
   const { imdb, tmdb, metacritic, rottenTomatoes } = parseRatings(data.ratings);
@@ -219,18 +242,18 @@ const DetailPage = () => {
     : "/images/no-poster.png";
   const backdropUrl = data.backdrop_path
     ? `https://image.tmdb.org/t/p/original/${data.backdrop_path}`
-    : "";
+    : "/images/no-backdrop.webp";
 
   return (
     <div className="min-h-[calc(100vh-71.5px)] bg-gray-900 text-white">
-      {/* Hero Banner */}
+      {/* hero banner */}
       <div
         className="relative bg-cover bg-center"
         style={{ backgroundImage: `url('${backdropUrl}')` }}
       >
         <div className="absolute inset-0 bg-black opacity-80"></div>
         <div className="relative z-10 max-w-[1044px] mx-auto px-[10px] py-6 sm:py-8 flex flex-col sm:flex-row gap-4">
-          {/* Poster */}
+          {/* poster */}
           <div className="flex-shrink-0 hidden justify-center sm:flex">
             <Image
               src={posterUrl}
@@ -241,9 +264,9 @@ const DetailPage = () => {
             />
           </div>
 
-          {/* Details */}
+          {/* details */}
           <div className="flex-1 flex flex-col min-h-[450px]">
-            {/* Top content wrapper */}
+            {/* top content wrapper */}
             <div className="flex-1">
               <h1 className="text-3xl font-bold text-center sm:text-left">
                 {displayTitle}
@@ -281,7 +304,7 @@ const DetailPage = () => {
                 {data.overview || data.plot}
               </p>
 
-              {/* Ratings Badges */}
+              {/* ratings badges */}
               <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-2 sm:gap-0 sm:space-x-2">
                 {/* IMDb */}
                 {imdb && data.external_ids?.imdb_id && (
@@ -347,9 +370,8 @@ const DetailPage = () => {
                 )}
               </div>
 
-              {/* Action Buttons */}
+              {/* first row buttons (watch now, trailer and ratings) */}
               <div className="mt-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-3 min-h-[50px]">
-                {/* Trailer & Website buttons */}
                 <div className="flex gap-2">
                   {data.external_ids?.imdb_id && (
                     <button
@@ -383,7 +405,7 @@ const DetailPage = () => {
                   )}
                 </div>
 
-                {/* Ratings */}
+                {/* ratings */}
                 <div className="flex gap-2">
                   {mediaRatingLoading ? (
                     <Loader />
@@ -411,7 +433,7 @@ const DetailPage = () => {
                 </div>
               </div>
 
-              {/* Review & Discussion Buttons */}
+              {/* second row buttons (reviews, watchlists and discussion board) */}
               <div className="mt-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-3 mb-4">
                 {reviewLoading ? (
                   <Loader />
@@ -449,9 +471,9 @@ const DetailPage = () => {
               </div>
             </div>
 
-            {/* Credits Section */}
+            {/* credits */}
             <div className="mt-auto grid grid-cols-1 sm:grid-cols-12 gap-4 border-t border-gray-700 pt-4 text-center sm:text-left">
-              {/* Director/Creator */}
+              {/* director/creator */}
               <div className="sm:col-span-3">
                 <h3 className="text-sm text-gray-400">
                   {media === "movie" ? "Director" : "Creator"}
@@ -465,7 +487,7 @@ const DetailPage = () => {
                 </p>
               </div>
 
-              {/* Writer */}
+              {/* writer */}
               <div className="sm:col-span-3">
                 <h3 className="text-sm text-gray-400">Writer</h3>
                 <p className="text-base font-semibold">
@@ -473,7 +495,7 @@ const DetailPage = () => {
                 </p>
               </div>
 
-              {/* Cast */}
+              {/* cast */}
               <div className="sm:col-span-6">
                 <h3 className="text-sm text-gray-400">Cast</h3>
                 <p className="text-base font-semibold">
@@ -497,29 +519,25 @@ const DetailPage = () => {
          min-h-[calc(100vh-600px)]
       "
       >
-        {/* OVERLAY */}
+        {/* overlay */}
         <div className="absolute inset-0 bg-black opacity-70" />
-        {/* Reviews and Recommendations */}
+        {/* reviews and recommendations */}
         <div className="max-w-[1044px] mx-auto px-[10px] py-6 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* External Reviews Section */}
             <ExternalReviews
               media={media}
               id={id}
               onReviewClick={setSelectedExternalReview}
             />
-
-            {/* Recommendations Section */}
             <RecommendedWatch media={media} id={id} />
           </div>
         </div>
       </div>
 
-      {/* Trailer Modal */}
+      {/* trailer modal */}
       {showTrailer && trailerKey && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
           <div className="relative w-[100%] sm:w-[80%] aspect-video bg-black">
-            {/* Close Button */}
             <button
               onClick={() => setShowTrailer(false)}
               className="absolute top-2 right-2 text-white text-2xl font-bold"
@@ -528,7 +546,6 @@ const DetailPage = () => {
               &times;
             </button>
 
-            {/* YouTube Embed */}
             <iframe
               className="w-full h-full"
               src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1
@@ -545,7 +562,7 @@ const DetailPage = () => {
         </div>
       )}
 
-      {/* Review Modal */}
+      {/* review modal */}
       {showReview && (
         <ReviewModal
           mediaTitle={displayTitle}
@@ -560,6 +577,7 @@ const DetailPage = () => {
         />
       )}
 
+      {/* add to watchlist modal */}
       {showAddModal && (
         <AddToWatchlistModal
           isOpen={showAddModal}
@@ -574,7 +592,7 @@ const DetailPage = () => {
         />
       )}
 
-      {/* Video Player Modal */}
+      {/* video player modal */}
       {data.external_ids?.imdb_id && (
         <VideoPlayerModal
           isOpen={showVideoPlayer}
@@ -584,7 +602,7 @@ const DetailPage = () => {
         />
       )}
 
-      {/* Read-Only External Review Modal */}
+      {/* read-only external review modal */}
       {selectedExternalReview && (
         <ReadOnlyReviewModal
           externalReview={selectedExternalReview}

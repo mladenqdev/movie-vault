@@ -157,13 +157,12 @@ const RateModal = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
-      {/* Modal Content */}
       <div
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
         className="relative w-full max-w-sm bg-gray-800 rounded-lg p-6"
         onClick={stopPropagation}
       >
-        {/* Close Button */}
+        {/* close btn */}
         <button
           onClick={onClose}
           className="absolute top-[0px] right-[10px] text-gray-400 hover:text-white text-[20px]"
