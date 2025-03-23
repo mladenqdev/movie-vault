@@ -1,7 +1,9 @@
+"use client";
+
 import { useState, useEffect } from "react";
 import { TMDBReview } from "@/types/TMDBReview";
 import ExternalReviewCard from "./ExternalReviewCard";
-import Loader from "./icons/Loader";
+import ExternalReviewCardSkeleton from "./skeletons/ExternalReviewCardSkeleton";
 
 interface ExternalReviewsProps {
   media: string;
@@ -41,7 +43,11 @@ const ExternalReviews = ({
       </h2>
       <div className="space-y-4 pr-4 max-h-[1004px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent hover:scrollbar-thumb-gray-500">
         {loading ? (
-          <Loader />
+          <div className="space-y-4">
+            {[...Array(3)].map((_, index) => (
+              <ExternalReviewCardSkeleton key={index} />
+            ))}
+          </div>
         ) : reviews.length === 0 ? (
           <p className="text-gray-400">No external reviews available.</p>
         ) : (
