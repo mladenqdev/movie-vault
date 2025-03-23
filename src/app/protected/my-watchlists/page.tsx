@@ -250,12 +250,15 @@ export default function MyWatchlistsPage() {
             onClick={handleCloseModal}
           >
             <div
+              style={{
+                background: "linear-gradient(20deg, #333, #333 50%, #eee)",
+              }}
               className="relative w-full max-w-md bg-gray-900 p-4 rounded shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={handleCloseModal}
-                className="absolute top-2 right-2 text-gray-400 hover:text-gray-200 text-2xl"
+                className="absolute top-[-3px] right-2 text-gray-400 hover:text-gray-200 text-2xl"
               >
                 &times;
               </button>
@@ -264,20 +267,22 @@ export default function MyWatchlistsPage() {
                 <div>
                   <label className="block mb-1">Title</label>
                   <input
+                    style={{ outlineColor: "black" }}
                     type="text"
-                    className="w-full p-2 bg-gray-700 text-white rounded"
+                    className="w-full p-2 bg-gray-800/50 text-white rounded"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="My Awesome Watchlist"
+                    placeholder="Watchlist Title"
                   />
                 </div>
                 <div>
                   <label className="block mb-1">Description (optional)</label>
                   <textarea
-                    className="w-full p-2 bg-gray-700 text-white rounded"
+                    style={{ outlineColor: "black" }}
+                    className="w-full p-2 bg-gray-800/50 text-white rounded"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Optional description..."
+                    placeholder="Watchlist Description"
                   />
                 </div>
                 <button

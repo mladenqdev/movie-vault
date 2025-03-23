@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { MediaDetail } from "@/types/MediaDetail";
 
 import SearchIcon from "@/app/components/icons/SearchIcon";
-import MediaCardSkeleton from "@/app/components/MediaCardSkeleton";
+import MediaCardSkeleton from "@/app/components/skeletons/MediaCardSkeleton";
 import MediaCard from "@/app/components/MediaCard";
 
 const SearchResultsPage = () => {
