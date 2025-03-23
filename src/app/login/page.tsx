@@ -48,10 +48,6 @@ export default function LoginPage() {
     }
   }
 
-  function handleRegister() {
-    router.push("/register");
-  }
-
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-gray-200 px-4">
       <div
@@ -63,6 +59,7 @@ export default function LoginPage() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="relative z-10 w-full sm:w-96 bg-white bg-opacity-70 text-black p-6 rounded shadow-md"
+        noValidate
       >
         <div className="mb-4 flex flex-col items-center">
           <Image
@@ -141,8 +138,8 @@ export default function LoginPage() {
           </button>
           <button
             type="button"
-            onClick={handleRegister}
-            className="text-gray-400 hover:underline"
+            onClick={() => router.push("/register")}
+            className="text-gray-600 hover:text-gray-800 hover:underline focus:outline-none focus:ring-2 focus:ring-gray-400 rounded px-2"
           >
             Register Form
           </button>
