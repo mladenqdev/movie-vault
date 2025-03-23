@@ -1,3 +1,4 @@
+// app/protected/search/page.tsx
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";

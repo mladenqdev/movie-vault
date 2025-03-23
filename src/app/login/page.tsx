@@ -1,3 +1,4 @@
+// app/login/page.tsx
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -16,7 +17,7 @@ type LoginFormInputs = {
   password: string;
 };
 
-export default function LoginPage() {
+const LoginPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +31,7 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(data: LoginFormInputs) {
+  const onSubmit = async (data: LoginFormInputs) => {
     setIsLoading(true);
     const res = await signIn("credentials", {
       email: data.email,
@@ -46,7 +47,7 @@ export default function LoginPage() {
       });
       setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-gray-200 px-4">
@@ -147,4 +148,6 @@ export default function LoginPage() {
       </form>
     </div>
   );
-}
+};
+
+export default LoginPage;
