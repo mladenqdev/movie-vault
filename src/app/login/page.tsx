@@ -1,3 +1,4 @@
+// app/login/page.tsx
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -16,7 +17,7 @@ type LoginFormInputs = {
   password: string;
 };
 
-export default function LoginPage() {
+const LoginPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +31,7 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(data: LoginFormInputs) {
+  const onSubmit = async (data: LoginFormInputs) => {
     setIsLoading(true);
     const res = await signIn("credentials", {
       email: data.email,
@@ -46,11 +47,7 @@ export default function LoginPage() {
       });
       setIsLoading(false);
     }
-  }
-
-  function handleRegister() {
-    router.push("/register");
-  }
+  };
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-gray-200 px-4">
@@ -63,6 +60,7 @@ export default function LoginPage() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="relative z-10 w-full sm:w-96 bg-white bg-opacity-70 text-black p-6 rounded shadow-md"
+        noValidate
       >
         <div className="mb-4 flex flex-col items-center">
           <Image
@@ -141,8 +139,8 @@ export default function LoginPage() {
           </button>
           <button
             type="button"
-            onClick={handleRegister}
-            className="text-gray-400 hover:underline"
+            onClick={() => router.push("/register")}
+            className="text-gray-600 hover:text-gray-800 hover:underline focus:outline-none focus:ring-2 focus:ring-gray-400 rounded px-2"
           >
             Register Form
           </button>
@@ -150,4 +148,6 @@ export default function LoginPage() {
       </form>
     </div>
   );
-}
+};
+
+export default LoginPage;

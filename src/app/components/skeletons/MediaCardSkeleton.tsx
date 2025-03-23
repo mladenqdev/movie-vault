@@ -3,7 +3,7 @@ const MediaCardSkeleton = () => {
     <div
       className="
         relative flex w-full items-start gap-2 sm:gap-4 p-2 sm:p-4
-        rounded-lg border border-gray-600 bg-[rgba(68,68,68,0.9)]
+        rounded-lg border border-gray-600 bg-[rgba(68,68,68,0.8)]
         shadow-md pr-20 sm:pr-24
       "
     >

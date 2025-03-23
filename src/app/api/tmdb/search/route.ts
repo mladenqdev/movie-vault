@@ -1,3 +1,5 @@
+// app/api/tmdb/search/route.ts
+
 import { NextResponse } from "next/server";
 import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 import { MediaDetail } from "@/types/MediaDetail";
@@ -16,10 +18,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Fetch TMDB multi-search results
+    // fetch TMDB multi-search results
     const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(
       query
-    )}&page=1`;
+    )}`;
 
     const res = await fetch(tmdbUrl);
     const data = await res.json();
@@ -31,23 +33,18 @@ export async function GET(request: Request) {
       );
     }
 
-    // Filter results to only movies and TV shows
+    // filter results to only movies and TV shows
     const filteredResults = data.results.filter(
       (item: MediaDetail) =>
         item.media_type === "movie" || item.media_type === "tv"
     );
 
-    // Enrich each result with OMDB data and cache it
+    // enrich each result with OMDB data and cache it
     const enrichedResults = await Promise.all(
       filteredResults.map((item: MediaDetail) => getEnrichedMediaData(item))
     );
 
-    return NextResponse.json({
-      page: data.page,
-      results: enrichedResults,
-      total_pages: data.total_pages,
-      total_results: data.total_results,
-    });
+    return NextResponse.json({ results: enrichedResults });
   } catch (error) {
     console.error("Search error:", error);
     return NextResponse.json(

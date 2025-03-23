@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { MediaDetail } from "@/types/MediaDetail";
 import MediaCard from "@/app/components/MediaCard";
-import MediaCardSkeleton from "@/app/components/MediaCardSkeleton";
+import MediaCardSkeleton from "@/app/components/skeletons/MediaCardSkeleton";
 
 type MediaType = "movie" | "tv";
 type ContentType = "top-rated" | "trending";
