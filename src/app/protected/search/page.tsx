@@ -7,7 +7,6 @@ import { MediaDetail } from "@/types/MediaDetail";
 
 import SearchIcon from "@/app/components/icons/SearchIcon";
 import MediaCardSkeleton from "@/app/components/MediaCardSkeleton";
-
 import MediaCard from "@/app/components/MediaCard";
 
 const SearchResultsPage = () => {
@@ -31,7 +30,7 @@ const SearchResultsPage = () => {
           `/api/tmdb/search?query=${encodeURIComponent(initialQuery)}`
         );
         const data = await res.json();
-        setResults(data.results);
+        setResults(data.results || []);
       } catch (error) {
         console.error("Search fetch error:", error);
       } finally {
@@ -69,7 +68,6 @@ const SearchResultsPage = () => {
     if (loading) {
       return (
         <div className="flex flex-col space-y-4">
-          {" "}
           {[...Array(5)].map((_, index) => (
             <MediaCardSkeleton key={index} />
           ))}
@@ -78,7 +76,13 @@ const SearchResultsPage = () => {
     }
     if (!loading && filteredResults.length === 0 && initialQuery) {
       return (
-        <p className="mb-4">
+        <p
+          className="mb-4"
+          role="status"
+          aria-label={`No ${
+            filter === "movie" ? "movies" : "TV shows"
+          } found for ${initialQuery}`}
+        >
           No {filter === "movie" ? "movies" : "TV shows"} found for{" "}
           {initialQuery}.
         </p>
@@ -86,7 +90,11 @@ const SearchResultsPage = () => {
     }
 
     return (
-      <div className="flex flex-col space-y-4">
+      <div
+        className="flex flex-col space-y-4"
+        role="feed"
+        aria-label={`Search results for ${initialQuery}`}
+      >
         {filteredResults.map((item) => (
           <MediaCard key={item.id} result={item} />
         ))}
@@ -109,25 +117,30 @@ const SearchResultsPage = () => {
         relative
       "
     >
-      {/* OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
-      {/* MAIN CONTAINER */}
+      {/* main container */}
       <div className="z-[9] relative">
-        {/* SEARCH BAR */}
+        {/* search bar */}
         <div
           style={{
             background: "linear-gradient(170deg, #333, #333 50%, #eee)",
             opacity: "70%",
           }}
           className="mb-4 sm:mb-6 w-full bg-gray-700"
+          role="search"
+          aria-label="Search movies and TV shows"
         >
           <div className="relative flex mx-auto max-w-[1044px] px-[10px]">
             <div
               className="absolute left-[18px] flex items-center h-full cursor-pointer"
               onClick={handleSearch}
             >
-              <SearchIcon className="w-5 h-5 text-gray-400" />
+              <SearchIcon
+                className="w-5 h-5 text-gray-400"
+                aria-hidden="true"
+              />
             </div>
 
             <input
@@ -146,14 +159,19 @@ const SearchResultsPage = () => {
                 pl-[35px]
               "
               placeholder="Search for a movie or a TV show..."
+              aria-label="Search input"
             />
           </div>
         </div>
 
-        {/* DESKTOP LAYOUT */}
-        <div className="hidden sm:flex gap-6 items-start max-w-[950px] mx-auto px-[10px]">
-          {/* FILTER BOX */}
-          <div className="w-[220px] p-4 rounded-lg shadow-md border border-gray-600 bg-[rgba(68,68,68,0.9)]">
+        {/* desktop layout */}
+        <div className="hidden sm:flex gap-6 items-start max-w-[1044px] mx-auto px-[10px]">
+          {/* filter box */}
+          <div
+            className="w-[220px] p-4 rounded-lg shadow-md border border-gray-600 bg-[rgba(68,68,68,0.9)]"
+            role="radiogroup"
+            aria-label="Filter content type"
+          >
             <button
               onClick={() => setFilter("movie")}
               className={`
@@ -161,6 +179,8 @@ const SearchResultsPage = () => {
                 ${filter === "movie" ? "bg-[#797979]" : "bg-[#333333]"}
                 hover:border-white
               `}
+              role="radio"
+              aria-checked={filter === "movie"}
             >
               Movies
             </button>
@@ -171,17 +191,23 @@ const SearchResultsPage = () => {
                 ${filter === "tv" ? "bg-[#797979]" : "bg-[#333333]"}
                 hover:border-white
               `}
+              role="radio"
+              aria-checked={filter === "tv"}
             >
               TV Shows
             </button>
           </div>
-          {/* CARDS */}
+          {/* cards */}
           <div className="flex-1">{renderCards()}</div>
         </div>
 
-        {/* MOBILE LAYOUT */}
+        {/* mobile layout */}
         <div className="sm:hidden max-w-[950px] mx-auto px-[10px]">
-          <div className="flex gap-2 mb-4">
+          <div
+            className="flex gap-2 mb-4"
+            role="radiogroup"
+            aria-label="Filter content type"
+          >
             <button
               onClick={() => setFilter("movie")}
               className={`
@@ -189,6 +215,8 @@ const SearchResultsPage = () => {
                 ${filter === "movie" ? "bg-[#797979]" : "bg-[#333333]"}
                 hover:border-white
               `}
+              role="radio"
+              aria-checked={filter === "movie"}
             >
               Movies
             </button>
@@ -199,6 +227,8 @@ const SearchResultsPage = () => {
                 ${filter === "tv" ? "bg-[#797979]" : "bg-[#333333]"}
                 hover:border-white
               `}
+              role="radio"
+              aria-checked={filter === "tv"}
             >
               TV Shows
             </button>
