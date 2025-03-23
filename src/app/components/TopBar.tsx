@@ -2,25 +2,28 @@
 
 import { useState } from "react";
 import { signOut } from "next-auth/react";
-import { useRouter } from "next/navigation";
-
 import Image from "next/image";
 import Link from "next/link";
-
 import { useUser } from "@/contexts/UserContext";
 import ProfileDrawer from "./ProfileDrawer";
 import MovieAssistantModal from "./MovieAssistantModal";
 
-export default function TopBar() {
-  const router = useRouter();
+const TopBar = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { user } = useUser();
 
-  function handleMenuToggle() {
+  const handleMenuToggle = () => {
     setMenuOpen(!menuOpen);
-  }
+  };
+
+  const handleProfileClick = () => {
+    setDrawerOpen(true);
+    if (menuOpen) {
+      setMenuOpen(false);
+    }
+  };
 
   return (
     <header
@@ -58,29 +61,23 @@ export default function TopBar() {
           </button>
         </div>
 
-        {/* Desktop Nav */}
+        {/* desktop nav */}
         <div className="hidden md:flex items-center space-x-4">
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="hover:text-gray-300"
-          >
+          <button onClick={handleProfileClick} className="hover:text-gray-300">
             Profile
           </button>
-          <button
-            onClick={() => router.push("/protected/my-reviews")}
-            className="hover:text-gray-300"
-          >
+          <Link href="/protected/my-reviews" className="hover:text-gray-300">
             My Reviews
-          </button>
-          <button
-            onClick={() => router.push("/protected/my-watchlists")}
-            className="hover:text-gray-300"
-          >
+          </Link>
+          <Link href="/protected/my-watchlists" className="hover:text-gray-300">
             My Watchlists
-          </button>
+          </Link>
 
-          {/* Divider */}
-          <div className="border-l border-gray-400 h-8 mx-2 my-auto" />
+          {/* divider */}
+          <div
+            className="border-l border-gray-400 h-8 mx-2 my-auto"
+            role="separator"
+          />
 
           <div className="flex items-center space-x-2">
             <Image
@@ -113,11 +110,14 @@ export default function TopBar() {
           </button>
         </div>
 
-        {/* Hamburger menu (mobile only) */}
+        {/* hamburger menu (mobile only) */}
         <button
           onClick={handleMenuToggle}
           className="md:hidden flex flex-col items-center justify-center w-8 h-8 relative"
-          aria-label="Toggle menu"
+          aria-label="Toggle navigation menu"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-navigation-menu"
+          aria-haspopup="true"
         >
           <span
             className={`
@@ -140,8 +140,12 @@ export default function TopBar() {
         </button>
       </nav>
 
-      {/* MOBILE SLIDE-OUT MENU */}
+      {/* mobile slide-out menu */}
       <div
+        id="mobile-navigation-menu"
+        role="navigation"
+        aria-label="Mobile navigation menu"
+        aria-hidden={!menuOpen}
         style={{
           background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
         }}
@@ -166,40 +170,36 @@ export default function TopBar() {
             </span>
           </div>
 
-          {/* Divider */}
-          <div className="border-b border-gray-400 w-full" />
+          {/* divider */}
+          <div className="border-b border-gray-400 w-full" role="separator" />
 
-          {/* Menu items */}
+          {/* menu items */}
           <button
             onClick={() => {
-              setDrawerOpen(true);
+              handleProfileClick();
               handleMenuToggle();
             }}
             className="hover:text-gray-300"
           >
             Profile
           </button>
-          <button
-            onClick={() => {
-              router.push("/protected/my-reviews");
-              handleMenuToggle();
-            }}
+          <Link
+            href="/protected/my-reviews"
+            onClick={handleMenuToggle}
             className="hover:text-gray-300"
           >
             My Reviews
-          </button>
-          <button
-            onClick={() => {
-              router.push("/protected/my-watchlists");
-              handleMenuToggle();
-            }}
+          </Link>
+          <Link
+            href="/protected/my-watchlists"
+            onClick={handleMenuToggle}
             className="hover:text-gray-300"
           >
             My Watchlists
-          </button>
+          </Link>
 
-          {/* Divider */}
-          <div className="border-b border-gray-400 w-full" />
+          {/* divider */}
+          <div className="border-b border-gray-400 w-full" role="separator" />
 
           <button
             onClick={() => {
@@ -229,4 +229,6 @@ export default function TopBar() {
       )}
     </header>
   );
-}
+};
+
+export default TopBar;

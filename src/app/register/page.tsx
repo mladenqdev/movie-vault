@@ -1,3 +1,4 @@
+// app/register/page.tsx
 "use client";
 
 import { useForm, SubmitHandler } from "react-hook-form";
@@ -17,7 +18,7 @@ type RegisterFormInputs = {
   confirmPassword: string;
 };
 
-export default function RegisterPage() {
+const RegisterPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
@@ -249,4 +250,6 @@ export default function RegisterPage() {
       </form>
     </div>
   );
-}
+};
+
+export default RegisterPage;

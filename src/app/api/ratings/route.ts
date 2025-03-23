@@ -1,3 +1,4 @@
+// app/api/ratings/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth"; // if using NextAuth
 import { PrismaClient } from "@prisma/client";

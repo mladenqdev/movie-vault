@@ -1,3 +1,4 @@
+// app/protected/home/page.tsx
 "use client";
 
 import HeroBannerSearch from "@/app/components/HeroBannerSearch";

@@ -1,3 +1,5 @@
+// app/api/tmdb/search/route.ts
+
 import { NextResponse } from "next/server";
 import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 import { MediaDetail } from "@/types/MediaDetail";
