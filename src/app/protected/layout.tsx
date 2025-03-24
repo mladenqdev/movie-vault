@@ -23,7 +23,17 @@ export default function ProtectedLayout({
   }, [session, setUser]);
 
   if (status === "loading") {
-    return <Loader />;
+    return (
+      <div
+        className="absolute inset-0 bg-no-repeat bg-cover bg-center opacity-60"
+        style={{ backgroundImage: "url('/images/cover.jpg')" }}
+      >
+        <div className="absolute inset-0 bg-black opacity-30" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Loader width={124} height={124} />
+        </div>
+      </div>
+    );
   }
 
   return (
