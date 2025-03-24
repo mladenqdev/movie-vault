@@ -4,12 +4,12 @@ import { headers } from "next/headers";
 
 import DetailsPage from "./DetailsPage";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { media: string; id: string };
-}): Promise<Metadata> {
-  const { media, id } = await Promise.resolve(params);
+type Props = {
+  params: Promise<{ media: string; id: string }>;
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { media, id } = await params;
 
   const headersList = await headers();
   const host = headersList.get("host");
@@ -52,11 +52,7 @@ export async function generateMetadata({
   }
 }
 
-export default async function Page({
-  params,
-}: {
-  params: { media: string; id: string };
-}) {
-  await Promise.resolve(params);
+export default async function Page({ params }: Props) {
+  await params;
   return <DetailsPage />;
 }
