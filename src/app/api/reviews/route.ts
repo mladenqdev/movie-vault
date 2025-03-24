@@ -20,11 +20,11 @@ export async function GET(request: Request) {
   try {
     let whereClause = {};
 
-    // Case 1: Get current user's reviews for all media (My Reviews page)
+    // case 1: get current user's reviews for all media (My Reviews page)
     if (!mediaType && !tmdbId) {
       whereClause = { userId: session.user.id };
     }
-    // Case 2: Get current user's review for specific media
+    // case 2: get current user's review for specific media
     else if (mediaType && tmdbId && user === "true") {
       whereClause = {
         userId: session.user.id,
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
         tmdbId,
       };
     }
-    // Case 3: Get all reviews for specific media
+    // case 3: get all reviews for specific media
     else if (mediaType && tmdbId) {
       whereClause = {
         mediaType,
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
       );
     }
 
-    // Fetch reviews with the constructed where clause
+    // fetch reviews with the constructed where clause
     const reviews = await prisma.mediaReview.findMany({
       where: whereClause,
       include: {
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Add ratings to the reviews
+    // add ratings to the reviews
     const reviewsWithRatings = await Promise.all(
       reviews.map(
         async (review: {
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       )
     );
 
-    // If requesting a single user review, return the first item or null
+    // if requesting a single user review, return the first item or null
     if (mediaType && tmdbId && user === "true") {
       return NextResponse.json(reviewsWithRatings[0] || null);
     }

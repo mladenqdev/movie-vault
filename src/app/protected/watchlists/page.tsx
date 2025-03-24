@@ -1,13 +1,20 @@
 "use client";
 
+// core
 import { useEffect, useState } from "react";
-import Loader from "@/app/components/icons/Loader";
-import { Watchlist } from "@/types/Watchlist";
 import { useRouter } from "next/navigation";
 
+// types
+import { Watchlist } from "@/types/Watchlist";
+
+// contexts
 import { useUser } from "@/contexts/UserContext";
 
-export default function AllWatchlistsPage() {
+// components
+import Loader from "@/app/components/icons/Loader";
+import WatchlistCardSkeleton from "@/app/components/skeletons/WatchlistCardSkeleton";
+
+const AllWatchlistsPage = () => {
   const { user } = useUser();
   const router = useRouter();
 
@@ -18,9 +25,9 @@ export default function AllWatchlistsPage() {
   );
   const [searchTerm, setSearchTerm] = useState("");
 
-  // 1) Fetch all watchlists with ?all=true
+  // 1) fetch all watchlists with flag ?all=true
   useEffect(() => {
-    async function fetchAllWatchlists() {
+    const fetchAllWatchlists = async () => {
       try {
         setLoading(true);
         const res = await fetch("/api/watchlists?all=true");
@@ -34,21 +41,18 @@ export default function AllWatchlistsPage() {
       } finally {
         setLoading(false);
       }
-    }
+    };
     fetchAllWatchlists();
   }, []);
 
-  if (loading) return <Loader />;
-
-  // 2) Filter watchlists by searchTerm (title + description)
+  // 2) filter watchlists by searchTerm (title + description)
   const filteredWatchlists = watchlists.filter((wl) => {
     if (!searchTerm.trim()) return true;
     const combined = (wl.title + " " + (wl.description || "")).toLowerCase();
     return combined.includes(searchTerm.toLowerCase());
   });
 
-  // Delete watchlist
-  async function handleDeleteWatchlist(watchlistId: string) {
+  const handleDeleteWatchlist = async (watchlistId: string) => {
     try {
       const res = await fetch(`/api/watchlists/${watchlistId}`, {
         method: "DELETE",
@@ -56,17 +60,16 @@ export default function AllWatchlistsPage() {
       if (!res.ok) {
         throw new Error("Failed to delete watchlist");
       }
-      // Remove from local state
+      // remove from local state
       setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
     } catch (error) {
       console.error("Error deleting watchlist:", error);
     }
-  }
+  };
 
-  async function handleUpvote(watchlistId: string) {
+  const handleUpvote = async (watchlistId: string) => {
     setUpvotingWatchlistId(watchlistId);
     try {
-      // 1) Call the upvote endpoint
       const res = await fetch(`/api/upvotes`, {
         method: "POST",
         headers: {
@@ -81,16 +84,15 @@ export default function AllWatchlistsPage() {
         throw new Error("Failed to upvote watchlist");
       }
 
-      // 3) Update local state. We assume `watchlists` is a state array,
-      //    each watchlist has an array `upvotes`, or a numeric field.
+      // update local state, each watchlist has an array `upvotes`
       setWatchlists((prev) =>
         prev.map((w) => {
           if (w.id === watchlistId) {
-            // Only update if current user hasn't upvoted yet.
+            // only update if current user hasn't upvoted yet.
             if (!w.upvotes.some((upvote) => upvote.userId === user?.id)) {
               return {
                 ...w,
-                // Add a new upvote object for the current user.
+                // add a new temp upvote object for the current user.
                 upvotes: [
                   ...w.upvotes,
                   { id: "temp", userId: user?.id || "", watchlistId: w.id },
@@ -106,7 +108,7 @@ export default function AllWatchlistsPage() {
     } finally {
       setUpvotingWatchlistId(null);
     }
-  }
+  };
 
   return (
     <div
@@ -123,14 +125,14 @@ export default function AllWatchlistsPage() {
         relative
       "
     >
-      {/* DARK OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
-        {/* HEADER ROW: "All Watchlists" on left, search on right if >1 */}
+        {/* header row: "all watchlists" on left, search on right if more than 10 */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-semibold">Watchlists</h1>
-          {watchlists.length > 1 && (
+          {watchlists.length > 10 && (
             <input
               type="text"
               value={searchTerm}
@@ -146,9 +148,15 @@ export default function AllWatchlistsPage() {
             />
           )}
         </div>
-
+        {loading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 justify-items-stretch">
+            {[...Array(4)].map((_, i) => (
+              <WatchlistCardSkeleton key={i} />
+            ))}
+          </div>
+        )}
         {/* IF NO WATCHLISTS */}
-        {filteredWatchlists.length === 0 ? (
+        {filteredWatchlists.length === 0 && !loading ? (
           <p>No watchlists found.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 justify-items-stretch">
@@ -284,4 +292,6 @@ export default function AllWatchlistsPage() {
       </div>
     </div>
   );
-}
+};
+
+export default AllWatchlistsPage;

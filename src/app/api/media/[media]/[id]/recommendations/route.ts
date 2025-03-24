@@ -1,3 +1,5 @@
+// app/api/media/[media]/[id]/recommendations/route.ts
+
 import { NextResponse } from "next/server";
 import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 import { MediaDetail } from "@/types/MediaDetail";
@@ -27,13 +29,13 @@ export async function GET(request: Request, context: unknown) {
 
     const data = await res.json();
 
-    // Add media_type to each result since recommendations endpoint doesn't include it
+    // add media_type to each result since recommendations endpoint doesn't include it
     const results = data.results.map((item: MediaDetail) => ({
       ...item,
       media_type: media,
     }));
 
-    // Enrich results with OMDB data and cache them
+    // use enrichment function to handle OMDB data and caching
     const enrichedResults = await Promise.all(
       results.map((item: MediaDetail) =>
         getEnrichedMediaData(item as MediaDetail)
