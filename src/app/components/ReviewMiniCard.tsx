@@ -17,7 +17,7 @@ interface ReviewMiniCardProps {
   onDelete: (reviewId: string) => void;
   isOwner?: boolean;
   onUpvote?: (reviewId: string) => void;
-  upvotingReviewId?: string | null;
+  loadingReviewId?: string | null;
 }
 
 const ReviewMiniCard = ({
@@ -29,7 +29,7 @@ const ReviewMiniCard = ({
   onDelete,
   isOwner,
   onUpvote,
-  upvotingReviewId,
+  loadingReviewId,
 }: ReviewMiniCardProps) => {
   const router = useRouter();
   const { user } = useUser();
@@ -103,9 +103,14 @@ const ReviewMiniCard = ({
             z-10
             border
             border-white
+            min-w-[58px]
+            h-[30px]
+            flex
+            justify-center
+            items-center
           "
         >
-          Delete
+          {loadingReviewId === review?.id ? <Loader /> : "Delete"}
         </button>
       )}
 
@@ -141,7 +146,7 @@ const ReviewMiniCard = ({
             justify-center
           `}
         >
-          {upvotingReviewId === review?.id ? <Loader /> : upvoteText}
+          {loadingReviewId === review?.id ? <Loader /> : upvoteText}
         </button>
       )}
 

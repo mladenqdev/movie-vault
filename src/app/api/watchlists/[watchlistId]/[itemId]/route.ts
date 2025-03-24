@@ -17,7 +17,7 @@ export async function DELETE(request: Request, context: unknown) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // 2. Ensure the specified watchlist exists and belongs to the user.
+  // ensure the specified watchlist exists and belongs to the user
   const watchlist = await prisma.watchlist.findUnique({
     where: { id: watchlistId },
   });
@@ -28,7 +28,7 @@ export async function DELETE(request: Request, context: unknown) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // 3. Check that the media item exists and is part of this watchlist.
+  // check that the media item exists and is part of this watchlist.
   const item = await prisma.watchlistMedia.findUnique({
     where: { id: itemId },
   });
@@ -40,7 +40,7 @@ export async function DELETE(request: Request, context: unknown) {
   }
 
   try {
-    // 4. Delete the media item.
+    // delete the media item.
     const deletedItem = await prisma.watchlistMedia.delete({
       where: { id: itemId },
     });

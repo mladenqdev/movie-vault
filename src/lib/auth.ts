@@ -36,7 +36,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid password");
         }
 
-        // Convert user.id to string in case it's a number
+        // convert user.id to string in case it's a number
         return {
           id: String(user.id),
           email: user.email,

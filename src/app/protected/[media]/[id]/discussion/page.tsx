@@ -13,7 +13,7 @@ import { MediaDetail } from "@/types/MediaDetail";
 import { supabase } from "@/lib/supabaseClient";
 import dynamic from "next/dynamic";
 
-import { formatDate } from "@/lib/helpers/formatting";
+import { formatDate, stripHtml } from "@/lib/helpers/formatting";
 
 // Dynamically import ReactQuill
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
@@ -31,6 +31,7 @@ export default function DiscussionPage() {
   const pageFromUrl = parseInt(searchParams.get("page") || "0", 10);
   const { user } = useUser();
   const { media, id } = useParams() as { media: string; id: string };
+  const [postingMessage, setPostingMessage] = useState(false);
 
   // Basic states
   const [mediaDetail, setMediaDetail] = useState<MediaDetail | null>(null);
@@ -223,7 +224,7 @@ export default function DiscussionPage() {
   // 5) Post a new message
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
+    setPostingMessage(true);
 
     try {
       const res = await fetch("/api/discussion", {
@@ -246,6 +247,8 @@ export default function DiscussionPage() {
     } catch (err) {
       console.error("Error posting message:", err);
     }
+
+    setPostingMessage(false);
   };
 
   if (loading) return <Loader />;
@@ -333,6 +336,7 @@ export default function DiscussionPage() {
           />
           <button
             type="submit"
+            disabled={postingMessage || !stripHtml(newMessage)?.length}
             className="
               bg-gray-200 
               text-black 
@@ -345,6 +349,9 @@ export default function DiscussionPage() {
               duration-300 
               ease-in-out
               self-start
+                            disabled:opacity-50
+              disabled:hover:bg-gray-200
+              disabled:hover:text-black
             "
           >
             Post Message
@@ -578,7 +585,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
   async function handleUpdateMessage() {
     try {
       setIsUpdating(true);
-      // PUT /api/discussion/:messageId
+
       const res = await fetch(`/api/discussion/${message.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

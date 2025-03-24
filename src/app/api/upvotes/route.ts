@@ -13,14 +13,13 @@ type UpvoteRequest = {
 };
 
 export async function POST(request: Request) {
-  // 1. Verify authentication
+  // verify authentication
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
-    // 2. Parse and validate request body
     const body: UpvoteRequest = await request.json();
     const { targetType, targetId } = body;
 
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Handle watchlist upvote
+    // handle watchlist upvote
     if (targetType === "watchlist") {
       // Check if watchlist exists
       const watchlist = await prisma.watchlist.findUnique({
@@ -52,7 +51,7 @@ export async function POST(request: Request) {
         );
       }
 
-      // Prevent self-upvoting
+      // prevent self-upvoting
       if (watchlist.userId === session.user.id) {
         return NextResponse.json(
           { error: "Cannot upvote your own watchlist" },
@@ -60,7 +59,7 @@ export async function POST(request: Request) {
         );
       }
 
-      // Check for existing upvote
+      // check for existing upvote
       const existingUpvote = await prisma.upvote.findUnique({
         where: {
           userId_watchlistId: {
@@ -74,7 +73,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Already upvoted" }, { status: 400 });
       }
 
-      // Create upvote
+      // create upvote
       await prisma.upvote.create({
         data: {
           userId: session.user.id,
@@ -82,7 +81,7 @@ export async function POST(request: Request) {
         },
       });
 
-      // Return updated upvote count
+      // return updated upvote count
       const updatedWatchlist = await prisma.watchlist.findUnique({
         where: { id: targetId },
         include: { upvotes: true },
@@ -93,9 +92,9 @@ export async function POST(request: Request) {
       });
     }
 
-    // 4. Handle review upvote
+    // handle review upvote
     if (targetType === "review") {
-      // Check if review exists
+      // check if review exists
       const review = await prisma.mediaReview.findUnique({
         where: { id: targetId },
       });
@@ -107,7 +106,7 @@ export async function POST(request: Request) {
         );
       }
 
-      // Prevent self-upvoting
+      // prevent self-upvoting
       if (review.userId === session.user.id) {
         return NextResponse.json(
           { error: "Cannot upvote your own review" },
@@ -115,7 +114,7 @@ export async function POST(request: Request) {
         );
       }
 
-      // Check for existing upvote
+      // check for existing upvote
       const existingUpvote = await prisma.upvote.findUnique({
         where: {
           userId_reviewId: {
@@ -129,7 +128,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Already upvoted" }, { status: 400 });
       }
 
-      // Create upvote
+      // create upvote
       await prisma.upvote.create({
         data: {
           userId: session.user.id,
@@ -137,7 +136,7 @@ export async function POST(request: Request) {
         },
       });
 
-      // Return updated upvote count
+      // return updated upvote count
       const updatedReview = await prisma.mediaReview.findUnique({
         where: { id: targetId },
         include: { upvotes: true },
