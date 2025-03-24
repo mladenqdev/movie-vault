@@ -1,3 +1,4 @@
+// src/app/protected/[media]/[id]/discussion/page.tsx
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -15,9 +16,10 @@ import dynamic from "next/dynamic";
 
 import { formatDate, stripHtml } from "@/lib/helpers/formatting";
 
-// Dynamically import ReactQuill
+// dynamically import ReactQuill
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 import "react-quill-new/dist/quill.snow.css";
+import ReviewsPageSkeleton from "@/app/components/skeletons/ReviewsPageSkeleton";
 
 interface MessageRowProps {
   message: DiscussionMessage;
@@ -33,7 +35,7 @@ export default function DiscussionPage() {
   const { media, id } = useParams() as { media: string; id: string };
   const [postingMessage, setPostingMessage] = useState(false);
 
-  // Basic states
+  // basic states
   const [mediaDetail, setMediaDetail] = useState<MediaDetail | null>(null);
   const [messages, setMessages] = useState<DiscussionMessage[]>([]);
 
@@ -45,7 +47,7 @@ export default function DiscussionPage() {
     );
   }
 
-  // We start with page=0 => means we haven't computed the last page yet
+  // starting with page=0 => means last page not yet computed
   const [page, setPage] = useState<number>(pageFromUrl > 0 ? pageFromUrl : 1);
   const pageSize = 20;
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -55,24 +57,23 @@ export default function DiscussionPage() {
     // push or replace the URL with ?page=newPage
     const current = new URL(window.location.href);
     current.searchParams.set("page", String(newPage));
-    // Using replace() so we don't add to history if user just pages around
+    // using replace() as to not add to history if user just pages around
     router.replace(current.toString(), { scroll: false });
   }
 
-  // UI states
+  // ui states
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // New message
+  // new message
   const [newMessage, setNewMessage] = useState("");
 
-  // For auto-scrolling and scroll to the top
+  // for auto-scrolling and scroll to the top
   const lastMessageRef = useRef<HTMLDivElement | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
     function handleScroll() {
-      // Show the button if scrolled down at least 300px
       if (window.scrollY > 300) {
         setShowScrollTop(true);
       } else {
@@ -86,7 +87,7 @@ export default function DiscussionPage() {
     };
   }, []);
 
-  // 1) On mount, decide which page to load: from URL (if provided) or compute last page.
+  // on mount, decide which page to load: from URL (if provided) or compute last page.
   useEffect(() => {
     if (!media || !id) return;
 
@@ -95,13 +96,13 @@ export default function DiscussionPage() {
     const initialPage = pageParam ? parseInt(pageParam, 10) : 0;
 
     if (initialPage && initialPage > 0) {
-      // Use the page from the URL
+      // use the page from the URL
       setPage(initialPage);
     } else {
-      // No valid page provided; fetch totalCount to compute last page.
+      // no valid page provided; fetch totalCount to compute last page.
       async function init() {
         try {
-          // Small request to get totalCount only
+          // small request to get totalCount only
           const smallRes = await fetch(
             `/api/discussion?mediaType=${media}&tmdbId=${id}&page=1&pageSize=1`
           );
@@ -110,11 +111,11 @@ export default function DiscussionPage() {
           const count = smallJson.totalCount || 0;
           setTotalCount(count);
 
-          // Compute the last page number
+          // compute the last page number
           const lastPage = Math.max(1, Math.ceil(count / pageSize));
           setPage(lastPage);
 
-          // Update the URL to include the last page
+          // update the URL to include the last page
           const currentUrl = new URL(window.location.href);
           currentUrl.searchParams.set("page", String(lastPage));
           router.replace(currentUrl.toString(), { scroll: false });
@@ -127,17 +128,17 @@ export default function DiscussionPage() {
     }
   }, [media, id, router, pageSize]);
 
-  // 2) Whenever page changes (and page>0), fetch that page
+  // whenever page changes (and page>0), fetch that page
   useEffect(() => {
     if (!media || !id) return;
-    if (page < 1) return; // skip if we haven't set the page yet
+    if (page < 1) return;
 
     async function fetchPageData() {
       setLoading(true);
       setError(null);
 
       try {
-        // (A) Fetch media detail if not loaded
+        // fetch media detail if not loaded
         if (!mediaDetail) {
           const mediaRes = await fetch(`/api/media/${media}/${id}`);
           if (!mediaRes.ok) throw new Error("Failed to fetch media details");
@@ -145,7 +146,7 @@ export default function DiscussionPage() {
           setMediaDetail(mediaJson);
         }
 
-        // (B) Fetch the actual messages for this page
+        // fetch the actual messages for this page
         const discRes = await fetch(
           `/api/discussion?mediaType=${media}&tmdbId=${id}&page=${page}&pageSize=${pageSize}`
         );
@@ -165,14 +166,14 @@ export default function DiscussionPage() {
     fetchPageData();
   }, [page, media, id, mediaDetail]);
 
-  // 3) Scroll to bottom each time messages load
+  // scroll to bottom each time messages load
   useEffect(() => {
     if (messages.length > 0 && lastMessageRef.current && page) {
       lastMessageRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, page]);
 
-  // 4) Supabase Realtime
+  // supabase realtime
   useEffect(() => {
     if (!media || !id) return;
 
@@ -221,7 +222,7 @@ export default function DiscussionPage() {
     };
   }, [media, id, page, pageSize]);
 
-  // 5) Post a new message
+  // post a new message
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setPostingMessage(true);
@@ -239,7 +240,7 @@ export default function DiscussionPage() {
       if (!res.ok) throw new Error("Failed to post message");
 
       setNewMessage("");
-      // Jump to last page
+      // jump to last page
       const updatedCount = totalCount + 1;
       const newLastPage = Math.max(1, Math.ceil(updatedCount / pageSize));
       setTotalCount(updatedCount);
@@ -251,7 +252,7 @@ export default function DiscussionPage() {
     setPostingMessage(false);
   };
 
-  if (loading) return <Loader />;
+  if (loading) return <ReviewsPageSkeleton isMyReviews={false} />;
   if (error) return <p className="text-white">Error: {error}</p>;
   if (!mediaDetail) return <p className="text-white">Media not found.</p>;
 
@@ -266,13 +267,23 @@ export default function DiscussionPage() {
   const posterUrl = mediaDetail.poster_path
     ? `https://image.tmdb.org/t/p/w300/${mediaDetail.poster_path}`
     : "/images/no-poster.png";
+  const backdropUrl = mediaDetail.backdrop_path
+    ? `https://image.tmdb.org/t/p/original/${mediaDetail.backdrop_path}`
+    : "/images/search-cover.jpg";
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
-    <div className="min-h-[calc(100vh-71.5px)] bg-gray-900 text-white pb-8">
-      {/* Header */}
-      <div className="max-w-[1044px] mx-auto px-[10px] py-8">
+    <div
+      style={{
+        backgroundImage: `url(${backdropUrl})`,
+      }}
+      className="min-h-[calc(100vh-71.5px)] bg-gray-900 text-white pb-8 bg-cover bg-center relative"
+    >
+      {/* overlay */}
+      <div className="absolute inset-0 bg-black opacity-80" />
+      {/* header */}
+      <div className="max-w-[1044px] mx-auto px-[10px] py-8 z-10 relative">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">
             {displayTitle}
@@ -293,8 +304,8 @@ export default function DiscussionPage() {
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="max-w-[1044px] mx-auto px-[10px]">
+      {/* messages */}
+      <div className="max-w-[1044px] mx-auto px-[10px] z-10 relative">
         {messages.length === 0 ? (
           <p className="mb-4">No messages found for this page.</p>
         ) : (
@@ -315,8 +326,8 @@ export default function DiscussionPage() {
         )}
       </div>
 
-      {/* New message form */}
-      <div className="max-w-[1044px] mx-auto px-[10px]">
+      {/* new message form */}
+      <div className="max-w-[1044px] mx-auto px-[10px] z-10 relative">
         <form onSubmit={handleSubmit} className="flex flex-col space-y-2">
           <ReactQuill
             value={newMessage}
@@ -349,18 +360,19 @@ export default function DiscussionPage() {
               duration-300 
               ease-in-out
               self-start
-                            disabled:opacity-50
+              disabled:opacity-80
               disabled:hover:bg-gray-200
               disabled:hover:text-black
+              disabled:cursor-not-allowed
             "
           >
             Post Message
           </button>
         </form>
       </div>
-      {/* Pagination Controls */}
+      {/* pagination controls */}
       {totalPages > 1 && (
-        <div className="max-w-[1044px] mx-auto px-[10px] mb-4 mt-2 flex items-center space-x-4 justify-center">
+        <div className="max-w-[1044px] mx-auto px-[10px] mb-4 mt-2 flex items-center space-x-4 justify-center z-10 relative">
           <button
             onClick={() => setPage((p) => Math.max(p - 1, 1))}
             disabled={page <= 1}
@@ -418,7 +430,7 @@ export default function DiscussionPage() {
           />
         </div>
       )}
-      {/* Scroll-to-top button */}
+      {/* scroll to top btn */}
       {showScrollTop && (
         <button
           onClick={() => {
@@ -448,7 +460,7 @@ export default function DiscussionPage() {
   );
 }
 
-/** A small component for page numbers around the current page. */
+/** page numbers component */
 function PageNumbers({
   currentPage,
   totalPages,
@@ -486,7 +498,7 @@ function PageNumbers({
   );
 }
 
-/** A simple "Go to page" form with an input and "Go" button. */
+/** go-to page component */
 function GoToPageForm({
   onGo,
   totalPages,
@@ -517,7 +529,6 @@ function GoToPageForm({
   }, []);
 
   function handleToggle() {
-    // On opening, we can set the input to the current page or blank
     setTempPage(String(currentPage));
     setIsOpen((prev) => !prev);
   }
@@ -533,7 +544,6 @@ function GoToPageForm({
 
   return (
     <div className="relative" ref={popoverRef}>
-      {/* Display "Page X of Y" + chevron */}
       <button
         type="button"
         onClick={handleToggle}
@@ -542,8 +552,7 @@ function GoToPageForm({
         <span>
           Page {currentPage} of {totalPages}
         </span>
-        {/* Example: if you have an icon, use it. Otherwise, use a small unicode arrow ▼ */}
-        {/* <ChevronDownIcon className="w-4 h-4" /> */}
+
         <span className="text-sm">{!isOpen ? "▲" : "▼"}</span>
       </button>
 
@@ -573,7 +582,6 @@ function GoToPageForm({
   );
 }
 
-/** Renders a single message row with user info */
 function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
   const [editMode, setEditMode] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -594,8 +602,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
       if (!res.ok) {
         throw new Error("Failed to update message");
       }
-      // We could parse the updated message, but we only need newContent
-      // so we can call onUpdateMessage locally
+
       onUpdateMessage(message.id, editContent);
       setEditMode(false);
     } catch (err) {
@@ -607,7 +614,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
 
   return (
     <div className="flex items-start gap-4 bg-gray-800 p-2 py-6 rounded relative">
-      {/* Left: user info */}
+      {/* left: user info */}
       <div className="w-20 flex-shrink-0 text-center">
         <Image
           src={userAuthor?.image || "/images/default-profile-image.svg"}
@@ -619,7 +626,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
         <p className="mt-2 text-sm text-gray-200 truncate">{userName}</p>
       </div>
 
-      {/* Right: message content */}
+      {/* right: message content */}
       {editMode ? (
         <div className="bg-gray-700 p-3 rounded w-full">
           <ReactQuill
