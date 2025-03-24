@@ -1,20 +1,25 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+// core
 import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import Image from "next/image";
-import Loader from "@/app/components/icons/Loader";
+import Link from "next/link";
 
-import { useUser } from "@/contexts/UserContext";
-
+// types
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
 
-import ReviewMiniCard from "@/app/components/ReviewMiniCard";
+// contexts
+import { useUser } from "@/contexts/UserContext";
 
-export default function ReviewsPage() {
+// components
+import ReadOnlyReviewModal from "@/app/components/ReadOnlyReviewModal";
+import ReviewMiniCard from "@/app/components/ReviewMiniCard";
+import ReviewsPageSkeleton from "@/app/components/skeletons/ReviewsPageSkeleton";
+
+const ReviewsPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
-  const router = useRouter();
   const { user } = useUser();
 
   const [reviews, setReviews] = useState<UserReview[]>([]);
@@ -22,11 +27,11 @@ export default function ReviewsPage() {
   const [loading, setLoading] = useState(true);
 
   const [selectedReview, setSelectedReview] = useState<UserReview | null>(null);
-  const [upvotingReviewId, setUpvotingReviewId] = useState<string | null>(null);
+  const [loadingReviewId, setLoadingReviewId] = useState<string | null>(null);
 
   // fetch Media Detail + Reviews
   useEffect(() => {
-    async function fetchData() {
+    const fetchData = async () => {
       try {
         // fetch media detail
         const mediaRes = await fetch(`/api/media/${media}/${id}`);
@@ -47,11 +52,12 @@ export default function ReviewsPage() {
       } finally {
         setLoading(false);
       }
-    }
+    };
     fetchData();
   }, [media, id]);
 
-  async function handleDeleteReview(reviewId: string) {
+  const handleDeleteReview = async (reviewId: string) => {
+    setLoadingReviewId(reviewId);
     try {
       const res = await fetch(`/api/reviews/${reviewId}`, {
         method: "DELETE",
@@ -63,13 +69,14 @@ export default function ReviewsPage() {
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     } catch (err) {
       console.error("Error deleting review:", err);
+    } finally {
+      setLoadingReviewId(null);
     }
-  }
+  };
 
-  async function handleUpvote(reviewId: string) {
-    setUpvotingReviewId(reviewId);
+  const handleUpvote = async (reviewId: string) => {
+    setLoadingReviewId(reviewId);
     try {
-      // 1) Call the upvote endpoint
       const res = await fetch(`/api/upvotes`, {
         method: "POST",
         headers: {
@@ -87,11 +94,11 @@ export default function ReviewsPage() {
       setReviews((prev) =>
         prev.map((rev) => {
           if (rev.id === reviewId) {
-            // Only update if current user hasn't upvoted yet.
+            // only update if current user hasn't upvoted yet.
             if (!rev.upvotes.some((upvote) => upvote.userId === user?.id)) {
               return {
                 ...rev,
-                // Add a new upvote object for the current user.
+                // add a new temp upvote object for the current user.
                 upvotes: [
                   ...rev.upvotes,
                   { id: "temp", userId: user?.id || "", reviewId: rev.id },
@@ -105,11 +112,11 @@ export default function ReviewsPage() {
     } catch (error) {
       console.error("Error upvoting watchlist:", error);
     } finally {
-      setUpvotingReviewId(null);
+      setLoadingReviewId(null);
     }
-  }
+  };
 
-  if (loading) return <Loader />;
+  if (loading) return <ReviewsPageSkeleton isMyReviews={false} />;
 
   if (!mediaDetail) {
     return <p className="text-white">Media not found.</p>;
@@ -139,21 +146,21 @@ export default function ReviewsPage() {
       }}
       className="text-whitepy-8 min-h-[calc(100vh-71.5px)] bg-cover bg-center relative"
     >
-      {/* OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
       <div className="max-w-[1044px] mx-auto px-[10px] py-6 relative z-10 opacity-90">
-        {/* Top section: movie/tv name, year, poster that links back */}
+        {/* top section: movie/tv name, year, poster that links back */}
         <div className="flex flex-col md:flex-row items-center md:justify-between mb-6">
           <h1 className="text-2xl font-semibold text-center md:text-left">
             {displayTitle}
             {releaseYear ? ` (${releaseYear})` : ""} - Reviews
           </h1>
 
-          {/* Poster */}
-          <div
-            className="cursor-pointer mt-[15px] md:mt-0"
-            onClick={() => router.push(`/protected/${media}/${id}`)}
+          {/* poster */}
+          <Link
+            href={`/protected/${media}/${id}`}
+            className="mt-[15px] md:mt-0 block"
           >
             <Image
               src={posterUrl}
@@ -162,10 +169,10 @@ export default function ReviewsPage() {
               height={90}
               className="object-cover rounded border border-gray-600"
             />
-          </div>
+          </Link>
         </div>
 
-        {/* Reviews List */}
+        {/* reviews List */}
         {reviews.length === 0 ? (
           <p>No reviews found.</p>
         ) : (
@@ -182,14 +189,14 @@ export default function ReviewsPage() {
                   onDelete={handleDeleteReview}
                   isOwner={isOwner}
                   onUpvote={handleUpvote}
-                  upvotingReviewId={upvotingReviewId}
+                  loadingReviewId={loadingReviewId}
                 />
               );
             })}
           </div>
         )}
 
-        {/* Read-Only Review Modal */}
+        {/* read-only review modal */}
         {selectedReview && (
           <ReadOnlyReviewModal
             userReview={selectedReview}
@@ -199,44 +206,6 @@ export default function ReviewsPage() {
       </div>
     </div>
   );
-}
-
-const ReadOnlyReviewModal = ({
-  userReview,
-  onClose,
-}: {
-  userReview: UserReview;
-  onClose: () => void;
-}) => {
-  const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
-    >
-      <div
-        style={{ background: "linear-gradient(20deg, #333, #333 70%, #eee)" }}
-        className="relative w-full max-w-xl text-white px-4 py-3 rounded-lg border border-gray-500"
-        onClick={stopPropagation}
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-0 right-[10px] text-gray-400 hover:text-gray-200 text-2xl"
-        >
-          &times;
-        </button>
-
-        <h2 className="text-xl font-bold mb-6">{userReview.title}</h2>
-        <p
-          className="mb-6 max-h-[500px] overflow-auto px-3 py-3"
-          dangerouslySetInnerHTML={{ __html: userReview.content || "" }}
-        />
-        <p className="text-sm text-gray-400">
-          By {userReview.user?.username || userReview.user?.email || "Unknown"}
-        </p>
-      </div>
-    </div>
-  );
 };
+
+export default ReviewsPage;

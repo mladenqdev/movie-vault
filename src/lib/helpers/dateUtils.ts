@@ -1,11 +1,15 @@
 /**
- * Check if a date is older than one month from the current date
+ * Check if a date is older than X months from now
  * @param date - The date to check, can be null
- * @returns true if the date is null or older than one month
+ * @param monthCount - Number of months to check against
+ * @returns true if the date is null or older than X months from now
  */
-export function isOlderThanMonth(date: Date | null): boolean {
+export const isOlderThanXMonths = (
+  date: Date | null,
+  monthCount: number
+): boolean => {
   if (!date) return true;
-  const oneMonthAgo = new Date();
-  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-  return date < oneMonthAgo;
-}
+  const compareDate = new Date();
+  compareDate.setMonth(compareDate.getMonth() - monthCount);
+  return date < compareDate;
+};

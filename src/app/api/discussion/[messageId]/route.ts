@@ -43,7 +43,7 @@ export async function PUT(request: Request, context: unknown) {
       return NextResponse.json({ error: "Missing content" }, { status: 400 });
     }
 
-    // 1) Check if the message exists
+    // check if the message exists
     const existing = await prisma.discussionMessage.findUnique({
       where: { id: messageId },
     });
@@ -51,12 +51,12 @@ export async function PUT(request: Request, context: unknown) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    // 2) Check ownership
+    // check ownership
     if (existing.userId !== session.user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // 3) Update
+    // update
     const updated = await prisma.discussionMessage.update({
       where: { id: messageId },
       data: { content, edited: true },

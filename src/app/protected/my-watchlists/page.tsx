@@ -1,25 +1,34 @@
 "use client";
 
+// core
 import { useEffect, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Loader from "@/app/components/icons/Loader";
+
+// types
 import { Watchlist } from "@/types/Watchlist";
 
-export default function MyWatchlistsPage() {
+// components
+import Loader from "@/app/components/icons/Loader";
+import WatchlistCardSkeleton from "@/app/components/skeletons/WatchlistCardSkeleton";
+
+const MyWatchlistsPage = () => {
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
-  // Form fields for new watchlist
+  // form fields for new watchlist
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [creating, setCreating] = useState(false);
+  const [deletingWatchlistId, setDeletingWatchlistId] = useState<string | null>(
+    null
+  );
 
   const router = useRouter();
 
   useEffect(() => {
-    async function fetchWatchlists() {
+    const fetchWatchlists = async () => {
       setLoading(true);
       const res = await fetch("/api/watchlists");
       if (res.ok) {
@@ -29,24 +38,22 @@ export default function MyWatchlistsPage() {
         console.error("Failed to fetch watchlists");
       }
       setLoading(false);
-    }
+    };
     fetchWatchlists();
   }, []);
 
-  // Opens the modal
-  function handleOpenModal() {
+  const handleOpenModal = () => {
     setShowModal(true);
-  }
+  };
 
-  // Closes the modal and resets form
-  function handleCloseModal() {
+  const handleCloseModal = () => {
     setShowModal(false);
     setTitle("");
     setDescription("");
-  }
+  };
 
-  // Submits the form to create a new watchlist
-  async function handleSubmit(e: FormEvent) {
+  // creates new watchlist
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       alert("Title is required");
@@ -64,22 +71,22 @@ export default function MyWatchlistsPage() {
         throw new Error("Failed to create watchlist");
       }
       const newWatchlist = await res.json();
-      // Update local state: append the new watchlist to the existing array
+      // update local state: append the new watchlist to the existing array
       if (!("mediaItems" in newWatchlist)) {
         newWatchlist.mediaItems = [];
       }
       setWatchlists((prev) => [...prev, newWatchlist]);
-      // Close the modal
+
       handleCloseModal();
     } catch (error) {
       console.error("Error creating watchlist:", error);
     } finally {
       setCreating(false);
     }
-  }
+  };
 
-  // Delete watchlist
-  async function handleDeleteWatchlist(watchlistId: string) {
+  const handleDeleteWatchlist = async (watchlistId: string) => {
+    setDeletingWatchlistId(watchlistId);
     try {
       const res = await fetch(`/api/watchlists/${watchlistId}`, {
         method: "DELETE",
@@ -87,14 +94,14 @@ export default function MyWatchlistsPage() {
       if (!res.ok) {
         throw new Error("Failed to delete watchlist");
       }
-      // Remove from local state
+      // remove from local state
       setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
     } catch (error) {
       console.error("Error deleting watchlist:", error);
+    } finally {
+      setDeletingWatchlistId(null);
     }
-  }
-
-  if (loading) return <Loader />;
+  };
 
   return (
     <div
@@ -111,10 +118,10 @@ export default function MyWatchlistsPage() {
       relative
     "
     >
-      {/* OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
-        {/* Header row: title on left, buttons on right */}
+        {/* header row: title on left, buttons on right */}
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-semibold">Personal Watchlists</h1>
           <div className="flex items-center space-x-4">
@@ -159,16 +166,21 @@ export default function MyWatchlistsPage() {
             </Link>
           </div>
         </div>
-
-        {/* If no watchlists */}
-        {watchlists.length === 0 ? (
+        {loading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 justify-items-stretch">
+            {[...Array(4)].map((_, i) => (
+              <WatchlistCardSkeleton key={i} />
+            ))}
+          </div>
+        )}
+        {/* if no watchlists */}
+        {watchlists.length === 0 && !loading ? (
           <p>You have no watchlists yet.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 justify-items-stretch">
             {watchlists.map((watchlist) => (
               <div
                 key={watchlist.id}
-                // Entire card is clickable except for the delete button
                 onClick={() =>
                   router.push(`/protected/watchlists/${watchlist.id}`)
                 }
@@ -187,9 +199,9 @@ export default function MyWatchlistsPage() {
                         cursor-pointer
                     "
               >
-                {/* Top row: left (title+desc), right (# items + upvotes) */}
+                {/* top row: left (title + desc), right (items + upvotes) */}
                 <div className="flex items-center justify-between mb-2">
-                  {/* Left side: Title & Description */}
+                  {/* left side: title & description */}
                   <div className="mr-4">
                     <h2 className="text-lg font-bold mb-1">
                       {watchlist.title}
@@ -200,7 +212,7 @@ export default function MyWatchlistsPage() {
                       </p>
                     )}
                   </div>
-                  {/* Right side: # items & upvotes */}
+                  {/* right side: # items & upvotes */}
                   <div className="ml-4">
                     <h2 className="text-lg font-bold mb-1">
                       {watchlist.mediaItems.length}{" "}
@@ -210,7 +222,7 @@ export default function MyWatchlistsPage() {
                   </div>
                 </div>
 
-                {/* Bottom center: Delete button */}
+                {/* bottom center: delete button */}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -234,16 +246,21 @@ export default function MyWatchlistsPage() {
                         hover:bg-red-600
                         border
                         border-white
+                        min-w-[58px]
+                        flex
+                        justify-center
+                        items-center
+                        h-[30px]
                         "
                 >
-                  Delete
+                  {deletingWatchlistId === watchlist.id ? <Loader /> : "Delete"}
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Modal for creating new watchlist */}
+        {/* create new watchlist modal */}
         {showModal && (
           <div
             className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4"
@@ -298,8 +315,15 @@ export default function MyWatchlistsPage() {
                     transition-colors 
                     duration-300 
                     ease-in-out
+                    disabled:opacity-50
+                    disabled:cursor-not-allowed
+                    disabled:bg-gray-200
+                    disabled:text-black 
+                    min-w-[80px]
+                    flex
+                    justify-center
                   "
-                  disabled={creating}
+                  disabled={creating || !title?.length}
                 >
                   {creating ? <Loader /> : "Create"}
                 </button>
@@ -310,4 +334,6 @@ export default function MyWatchlistsPage() {
       </div>
     </div>
   );
-}
+};
+
+export default MyWatchlistsPage;

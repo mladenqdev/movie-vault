@@ -1,3 +1,5 @@
+// app/api/media/[media]/[id]/external-reviews/route.ts
+
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request, context: unknown) {

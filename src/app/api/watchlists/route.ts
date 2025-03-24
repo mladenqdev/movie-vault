@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   try {
     let watchlists;
     if (allFlag) {
-      // 1) Return all watchlists from all users
+      // case 1: return all watchlists from all users
       watchlists = await prisma.watchlist.findMany({
         include: {
           mediaItems: true,
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
         },
       });
     } else {
-      // 2) Return only the watchlists for the current user
+      // case 2: return only the watchlists for the current user
       watchlists = await prisma.watchlist.findMany({
         where: { userId: session.user.id },
         include: { mediaItems: true, upvotes: true },
@@ -40,20 +40,18 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  // Check for authenticated session
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Parse the request body
   const { title, description } = await request.json();
   if (!title) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 });
   }
 
   try {
-    // Create a new watchlist
+    // create a new watchlist
     const watchlist = await prisma.watchlist.create({
       data: {
         userId: session.user.id,

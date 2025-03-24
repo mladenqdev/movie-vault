@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       );
     }
 
-    // Fetch top rated movies/shows from TMDB
+    // fetch top rated movies/shows from TMDB
     const tmdbUrl = `https://api.themoviedb.org/3/${mediaType}/top_rated?api_key=${TMDB_API_KEY}&language=en-US&page=1`;
 
     const res = await fetch(tmdbUrl);
@@ -31,13 +31,13 @@ export async function GET(request: Request) {
       );
     }
 
-    // Add media_type to each result since it's not included in top_rated endpoint
+    // add media_type to each result since it's not included in top_rated endpoint
     const results = data.results.map((item: MediaDetail) => ({
       ...item,
       media_type: mediaType,
     }));
 
-    // Enrich results with OMDB data and cache them
+    // enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
       results.map((item: MediaDetail) =>
         getEnrichedMediaData(item as MediaDetail)

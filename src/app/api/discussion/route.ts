@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth"; // adjust if needed
+import { authOptions } from "@/lib/auth";
 
 const prisma = new PrismaClient();
 
@@ -63,7 +63,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // quotes is optional (Json type), can be undefined or an array of quotes
     const newMessage = await prisma.discussionMessage.create({
       data: {
         userId: session.user.id,

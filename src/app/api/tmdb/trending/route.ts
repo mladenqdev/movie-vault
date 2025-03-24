@@ -17,7 +17,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // For trending, we can use 'all' and filter results based on media_type
     const tmdbUrl = `https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}&language=en-US`;
 
     const res = await fetch(tmdbUrl);
@@ -31,13 +30,13 @@ export async function GET(request: Request) {
       );
     }
 
-    // Filter results based on mediaType if specified
+    // filter results based on mediaType if specified
     let results = data.results as MediaDetail[];
     if (mediaType !== "all") {
       results = results.filter((item) => item.media_type === mediaType);
     }
 
-    // Enrich results with OMDB data and cache them
+    // enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
       results.map((item) => getEnrichedMediaData(item as MediaDetail))
     );
