@@ -7,10 +7,9 @@ const prisma = new PrismaClient();
 
 export async function POST(req: NextRequest) {
   try {
-    // 1) Parse the JSON body from the request
     const { email, password } = await req.json();
 
-    // 2) Check if required fields are present
+    // check if required fields are present
     if (!email || !password) {
       return NextResponse.json(
         { error: "Missing email or password" },
@@ -18,7 +17,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3) Check if a user with this email already exists
+    // check if a user with this email already exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       return NextResponse.json(
@@ -27,10 +26,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4) Hash the password
+    // hash the password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 5) Create a new user record in the database
+    // create a new user record in the database
     const newUser = await prisma.user.create({
       data: {
         email,
@@ -38,7 +37,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 6) Return success response
     return NextResponse.json({ user: newUser }, { status: 201 });
   } catch (error) {
     console.error(error);

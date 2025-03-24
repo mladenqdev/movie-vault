@@ -1,14 +1,20 @@
 // src/app/protected/my-reviews/page.tsx
 "use client";
 
+// core
 import { useEffect, useState } from "react";
-import Loader from "@/app/components/icons/Loader";
-import ReviewMiniCard from "@/app/components/ReviewMiniCard";
-import ReviewModal from "@/app/components/ReviewModal";
+
+// types
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
 
+// contexts
 import { useUser } from "@/contexts/UserContext";
+
+// components
+import ReviewMiniCard from "@/app/components/ReviewMiniCard";
+import ReviewModal from "@/app/components/ReviewModal";
+import ReviewsPageSkeleton from "@/app/components/skeletons/ReviewsPageSkeleton";
 
 // store { review, mediaDetail } together
 interface ReviewWithMedia {
@@ -16,7 +22,7 @@ interface ReviewWithMedia {
   media: MediaDetail | null;
 }
 
-export default function MyReviewsPage() {
+const MyReviewsPage = () => {
   const { user } = useUser();
 
   const [reviews, setReviews] = useState<UserReview[]>([]);
@@ -27,6 +33,7 @@ export default function MyReviewsPage() {
   const [selectedMedia, setSelectedMedia] = useState<MediaDetail | null>(null);
   const [initialMediaFetch, setInitialMediaFetch] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingReviewId, setLoadingReviewId] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -76,7 +83,7 @@ export default function MyReviewsPage() {
         );
       } else {
         // initial fetch: call the API for each media detail
-        async function populateReviewsWithMedia() {
+        const populateReviewsWithMedia = async () => {
           const array = await Promise.all(
             reviews.map(async (rev) => {
               const md = await fetchMediaDetail(rev.mediaType, rev.tmdbId);
@@ -85,7 +92,7 @@ export default function MyReviewsPage() {
           );
           setReviewsWithMedia(array);
           setInitialMediaFetch(true);
-        }
+        };
         populateReviewsWithMedia();
       }
     }
@@ -118,7 +125,8 @@ export default function MyReviewsPage() {
     }
   };
 
-  async function handleDeleteReview(reviewId: string) {
+  const handleDeleteReview = async (reviewId: string) => {
+    setLoadingReviewId(reviewId);
     try {
       const res = await fetch(`/api/reviews/${reviewId}`, {
         method: "DELETE",
@@ -130,14 +138,13 @@ export default function MyReviewsPage() {
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
     } catch (err) {
       console.error("Error deleting review:", err);
+    } finally {
+      setLoadingReviewId(null);
     }
-  }
+  };
 
-  if (loading) return <Loader />;
-
-  if (reviews.length > 0 && reviewsWithMedia.length < reviews.length) {
-    return <Loader />;
-  }
+  const shouldShowSkeleton =
+    loading || (reviews.length > 0 && reviewsWithMedia.length < reviews.length);
 
   const filteredReviews = reviewsWithMedia.filter(({ review, media }) => {
     if (!searchTerm.trim()) return true;
@@ -166,13 +173,13 @@ export default function MyReviewsPage() {
     relative
   "
     >
-      {/* OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
         <div className="flex items-center justify-between  mb-8">
           <h1 className="text-2xl font-semibold">My Reviews</h1>
-          {reviewsWithMedia?.length > 1 && (
+          {reviewsWithMedia?.length > 10 && (
             <input
               type="text"
               value={searchTerm}
@@ -188,29 +195,36 @@ export default function MyReviewsPage() {
             />
           )}
         </div>
-        {filteredReviews.length === 0 ? (
+        {filteredReviews.length === 0 && !shouldShowSkeleton ? (
           <p>No reviews found.</p>
         ) : (
           <div className="space-y-6">
-            {filteredReviews.map(({ review, media }) => {
-              const isOwner = review.userId === user?.id;
+            {shouldShowSkeleton ? (
+              <ReviewsPageSkeleton isMyReviews={true} />
+            ) : (
+              filteredReviews.map(({ review, media }) => {
+                const isOwner = review.userId === user?.id;
 
-              return (
-                <ReviewMiniCard
-                  key={review.id}
-                  review={review}
-                  mediaDetail={media || ({ title: "Untitled" } as MediaDetail)}
-                  onClick={() => {
-                    setSelectedReview(review);
-                    setSelectedMedia(media);
-                  }}
-                  showPoster={true}
-                  showMovieInfo={true}
-                  onDelete={handleDeleteReview}
-                  isOwner={isOwner}
-                />
-              );
-            })}
+                return (
+                  <ReviewMiniCard
+                    key={review.id}
+                    review={review}
+                    mediaDetail={
+                      media || ({ title: "Untitled" } as MediaDetail)
+                    }
+                    onClick={() => {
+                      setSelectedReview(review);
+                      setSelectedMedia(media);
+                    }}
+                    showPoster={true}
+                    showMovieInfo={true}
+                    onDelete={handleDeleteReview}
+                    isOwner={isOwner}
+                    loadingReviewId={loadingReviewId}
+                  />
+                );
+              })
+            )}
           </div>
         )}
 
@@ -240,4 +254,6 @@ export default function MyReviewsPage() {
       </div>
     </div>
   );
-}
+};
+
+export default MyReviewsPage;

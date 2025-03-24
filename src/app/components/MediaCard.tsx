@@ -12,6 +12,8 @@ import {
   formatRating,
 } from "@/lib/helpers/ratings";
 
+import Loader from "./icons/Loader";
+
 export interface MediaCardProps {
   result: {
     id: string | number;
@@ -35,6 +37,7 @@ export interface MediaCardProps {
   showDeleteButton?: boolean;
   onDelete?: (item: MediaDetail) => void;
   isOwner?: boolean;
+  searchResultId?: string | null;
 }
 
 const MediaCard: React.FC<MediaCardProps> = ({
@@ -42,6 +45,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
   showDeleteButton = false,
   onDelete,
   isOwner,
+  searchResultId,
 }) => {
   // Use whichever field is available for media type.
   const mediaType = result.media_type || "movie";
@@ -105,13 +109,18 @@ const MediaCard: React.FC<MediaCardProps> = ({
             z-10
             border
             border-white
+            min-w-[58px]
+            flex
+            justify-center
+            h-[30px]
+            items-center
           "
           >
-            Delete
+            {searchResultId === result.tmdbId ? <Loader /> : "Delete"}
           </button>
         )}
 
-        {/* POSTER */}
+        {/* poster */}
         <div className="relative w-[70px] h-[105px] sm:w-[80px] sm:h-[120px] flex-shrink-0">
           <Image
             src={posterUrl}
@@ -121,7 +130,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
           />
         </div>
 
-        {/* TEXT CONTENT */}
+        {/* text content */}
         <div className="flex-1">
           <h2 className="text-base sm:text-lg font-bold mb-1 ellipsis-1">
             {title}
@@ -134,7 +143,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
           </p>
         </div>
 
-        {/* RATINGS */}
+        {/* ratings */}
         {(imdb || tmdb || metacritic || rottenTomatoes) && (
           <div className="absolute top-[2.5px] right-[3px] sm:top-2 sm:right-2 flex flex-col items-end space-y-1">
             {imdb && (

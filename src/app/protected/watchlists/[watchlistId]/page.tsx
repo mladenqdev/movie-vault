@@ -1,24 +1,30 @@
 "use client";
 
-import { useParams } from "next/navigation";
+// core
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useParams } from "next/navigation";
 import Image from "next/image";
-import Loader from "@/app/components/icons/Loader";
-import SearchIcon from "@/app/components/icons/SearchIcon";
 import { useDebounce } from "use-debounce";
 
+// types
 import { Watchlist, WatchlistMedia } from "@/types/Watchlist";
 import { MediaDetail } from "@/types/MediaDetail";
 
-import MediaCard from "@/app/components/MediaCard";
-
+// contexts
 import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
+// utility
 import { watchlistToMediaDetail } from "@/lib/helpers/typeConversion";
-import { isOlderThanMonth } from "@/lib/helpers/dateUtils";
+import { isOlderThanXMonths } from "@/lib/helpers/dateUtils";
 
-async function refreshWatchlistItems(watchlist: Watchlist) {
+// components
+import Loader from "@/app/components/icons/Loader";
+import SearchIcon from "@/app/components/icons/SearchIcon";
+import MediaCard from "@/app/components/MediaCard";
+import SingleWatchlistSkeleton from "@/app/components/skeletons/SingleWatchlistSkeleton";
+
+const refreshWatchlistItems = async (watchlist: Watchlist) => {
   // For each media item in watchlist
   const updatedItems = await Promise.all(
     watchlist.mediaItems.map(async (item) => {
@@ -51,29 +57,30 @@ async function refreshWatchlistItems(watchlist: Watchlist) {
   });
 
   return response.json();
-}
+};
 
-export default function SingleWatchlistPage() {
+const SingleWatchlistPage = () => {
   const { user } = useUser();
   const { showNotification } = useNotification();
   const { watchlistId } = useParams() as { watchlistId: string };
 
-  // Watchlist state
+  // watchlist state
   const [watchlist, setWatchlist] = useState<Watchlist | null>(null);
   const [loadingWatchlist, setLoadingWatchlist] = useState(true);
 
   const isOwner = watchlist?.userId === user?.id;
 
-  // Search state
+  // search state
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
   const [searchResults, setSearchResults] = useState<MediaDetail[]>([]);
+  const [searchResultId, setSearchResultId] = useState<string | null>(null);
   const [loadingSearch, setLoadingSearch] = useState(false);
 
-  // Ref for the search dropdown container (to detect outside clicks)
+  // ref for the search dropdown container (to detect outside clicks)
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Fetch watchlist on mount
+  // fetch watchlist on mount
   const fetchWatchlistData = useCallback(async () => {
     setLoadingWatchlist(true);
     try {
@@ -84,11 +91,14 @@ export default function SingleWatchlistPage() {
       const { data } = await res.json();
       setWatchlist(data);
 
-      // Check if data is stale and needs refresh
+      // check if data is stale and needs refresh
       if (
-        isOlderThanMonth(data.lastUpdated ? new Date(data.lastUpdated) : null)
+        isOlderThanXMonths(
+          data.lastUpdated ? new Date(data.lastUpdated) : null,
+          3
+        )
       ) {
-        // Update in background
+        // update in background
         const { data: updatedData } = await refreshWatchlistItems(data);
         setWatchlist(updatedData);
       }
@@ -107,7 +117,7 @@ export default function SingleWatchlistPage() {
 
   // Whenever debouncedSearchTerm changes, fetch search results
   useEffect(() => {
-    async function doSearch(query: string) {
+    const doSearch = async (query: string) => {
       if (!query.trim()) {
         setSearchResults([]);
         return;
@@ -127,7 +137,7 @@ export default function SingleWatchlistPage() {
       } finally {
         setLoadingSearch(false);
       }
-    }
+    };
 
     if (debouncedSearchTerm) {
       void doSearch(debouncedSearchTerm);
@@ -138,7 +148,7 @@ export default function SingleWatchlistPage() {
 
   // Hide dropdown when clicking outside
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
+    const handleClickOutside = (e: MouseEvent) => {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(e.target as Node)
@@ -146,21 +156,21 @@ export default function SingleWatchlistPage() {
         setSearchResults([]);
         setSearchTerm("");
       }
-    }
+    };
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
-  }
+  };
 
-  async function handleDelete(item: MediaDetail) {
+  const handleDelete = async (item: MediaDetail) => {
     if (!watchlist) return;
 
-    // 5A) find the watchlist item with watchlistItem.tmdbId === item.id
+    // find the watchlist item with watchlistItem.tmdbId === item.id
     const foundItem = watchlist.mediaItems.find(
       (wm) => wm.tmdbId === String(item.tmdbId)
     );
@@ -170,7 +180,8 @@ export default function SingleWatchlistPage() {
       return;
     }
 
-    // 5B) call DELETE /api/watchlists/[watchlistId]/[itemId]
+    setSearchResultId(item.tmdbId);
+
     try {
       const res = await fetch(
         `/api/watchlists/${watchlistId}/${foundItem.id}`,
@@ -181,7 +192,7 @@ export default function SingleWatchlistPage() {
       if (!res.ok) {
         throw new Error("Failed to delete item");
       }
-      // 5C) remove from local state
+      // remove from local state
       setWatchlist((prev) => {
         if (!prev) return prev;
         return {
@@ -195,11 +206,12 @@ export default function SingleWatchlistPage() {
       });
     } catch (error) {
       console.error("Error deleting watchlist item:", error);
+    } finally {
+      setSearchResultId(null);
     }
-  }
+  };
 
-  // Add an item to the watchlist locally (updating local state instead of re-fetching)
-  async function handleAddItem(item: MediaDetail) {
+  const handleAddItem = async (item: MediaDetail) => {
     const mediaType = item.media_type;
     const tmdbId = String(item.tmdbId);
     const title = item.title || item.name || item.original_title || "Untitled";
@@ -212,6 +224,7 @@ export default function SingleWatchlistPage() {
     const ratings = Array.isArray(item.ratings) ? item.ratings : [];
     const released = item.released || releaseYear;
 
+    setSearchResultId(item.tmdbId);
     try {
       const res = await fetch(`/api/watchlists/${watchlistId}`, {
         method: "POST",
@@ -227,7 +240,8 @@ export default function SingleWatchlistPage() {
         }),
       });
       if (!res.ok) {
-        throw new Error("Failed to add item");
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to add media to watchlist");
       }
       const newItem: WatchlistMedia = await res.json();
 
@@ -243,13 +257,21 @@ export default function SingleWatchlistPage() {
         message: "Media successfully added to watchlist!",
         type: "success",
       });
-    } catch (err) {
-      console.error("Error adding item:", err);
+    } catch (error) {
+      showNotification({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to add media to watchlist",
+        type: "error",
+      });
+    } finally {
+      setSearchResultId(null);
     }
-  }
+  };
 
   // Render watchlist items with the same style as the search page
-  function renderWatchlistItems() {
+  const renderWatchlistItems = () => {
     if (!watchlist || watchlist.mediaItems.length === 0) {
       return <p>No items in this watchlist yet.</p>;
     }
@@ -265,14 +287,15 @@ export default function SingleWatchlistPage() {
               showDeleteButton={true}
               onDelete={handleDelete}
               isOwner={isOwner}
+              searchResultId={searchResultId}
             />
           );
         })}
       </div>
     );
-  }
+  };
 
-  if (loadingWatchlist) return <Loader />;
+  if (loadingWatchlist) return <SingleWatchlistSkeleton />;
   if (!watchlist) return <p className="text-white">Watchlist not found.</p>;
 
   return (
@@ -290,7 +313,7 @@ export default function SingleWatchlistPage() {
         relative
       "
     >
-      {/* OVERLAY */}
+      {/* overlay */}
       <div className="absolute inset-0 bg-black opacity-80" />
 
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-6 z-[9] relative">
@@ -299,7 +322,7 @@ export default function SingleWatchlistPage() {
           <p className="text-sm text-gray-300 mb-4">{watchlist.description}</p>
         )}
 
-        {/* Search Bar */}
+        {/* search bar */}
         {isOwner && (
           <div className="relative mb-4">
             <div className="absolute left-3 top-1/2 -translate-y-1/2">
@@ -356,8 +379,9 @@ export default function SingleWatchlistPage() {
                           </span>
                         )}
                       </div>
+                      {searchResultId === res.tmdbId && <Loader />}
                       {/* Plus Button */}
-                      <button className="text-xl text-blue-400 hover:text-blue-200">
+                      <button className="text-xl text-blue-400 hover:text-blue-200 ml-4 relative bottom-[2px]">
                         +
                       </button>
                     </div>
@@ -373,4 +397,6 @@ export default function SingleWatchlistPage() {
       </div>
     </div>
   );
-}
+};
+
+export default SingleWatchlistPage;
