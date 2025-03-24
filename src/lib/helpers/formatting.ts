@@ -18,7 +18,7 @@ export const formatRuntime = (runtime?: number | string) => {
   return `${hours}h ${leftover}m`;
 };
 
-/** Utility to format date as "9/3/2025, 13:59:05" (24h). */
+// utility to format date as "9/3/2025, 13:59:05" (24h)
 export const formatDate = (dateStr: string) => {
   const d = new Date(dateStr);
   const day = d.getDate(); // no leading zero
@@ -29,3 +29,6 @@ export const formatDate = (dateStr: string) => {
   const second = d.getSeconds().toString().padStart(2, "0");
   return `${day}/${month}/${year}, ${hour}:${minute}:${second}`;
 };
+
+// strips html from string
+export const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").trim();

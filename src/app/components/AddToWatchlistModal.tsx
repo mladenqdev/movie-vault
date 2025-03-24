@@ -3,6 +3,7 @@
 import { useEffect, useState, FormEvent } from "react";
 import Loader from "@/app/components/icons/Loader";
 import { Watchlist } from "@/types/Watchlist";
+import { useNotification } from "@/contexts/NotificationContext";
 
 interface AddToWatchlistModalProps {
   isOpen: boolean;
@@ -43,13 +44,16 @@ export default function AddToWatchlistModal({
   released,
   ratings,
 }: AddToWatchlistModalProps) {
+  const { showNotification } = useNotification();
   const [loadingWatchlists, setLoadingWatchlists] = useState<boolean>(false);
   const [userWatchlists, setUserWatchlists] = useState<Watchlist[]>([]);
   const [showCreateForm, setShowCreateForm] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>("");
   const [newDescription, setNewDescription] = useState<string>("");
   const [creating, setCreating] = useState<boolean>(false);
-  const [adding, setAdding] = useState<boolean>(false);
+  const [addingToWatchlistId, setAddingToWatchlistId] = useState<string | null>(
+    null
+  );
 
   // fetch user's watchlists when the modal opens.
   useEffect(() => {
@@ -75,7 +79,7 @@ export default function AddToWatchlistModal({
 
   // function to add the current media to a watchlist
   async function handleAddToWatchlist(watchlistId: string) {
-    setAdding(true);
+    setAddingToWatchlistId(watchlistId);
     try {
       const res = await fetch(`/api/watchlists/${watchlistId}`, {
         method: "POST",
@@ -91,14 +95,25 @@ export default function AddToWatchlistModal({
         }),
       });
       if (!res.ok) {
-        throw new Error("Failed to add media to watchlist");
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to add media to watchlist");
       }
-      // Optionally, you could update global state or show a toast here.
+      showNotification({
+        message: "Media successfully added to watchlist!",
+        type: "success",
+      });
       onClose();
     } catch (error) {
       console.error("Error adding to watchlist:", error);
+      showNotification({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to add media to watchlist",
+        type: "error",
+      });
     } finally {
-      setAdding(false);
+      setAddingToWatchlistId(null);
     }
   }
 
@@ -124,7 +139,7 @@ export default function AddToWatchlistModal({
       if (!("mediaItems" in created)) {
         created.mediaItems = [];
       }
-      // add media to the newly created watchlist.
+      // add media to the newly created watchlist
       await handleAddToWatchlist(created.id);
       onClose();
     } catch (error) {
@@ -171,7 +186,7 @@ export default function AddToWatchlistModal({
                       onClick={() => handleAddToWatchlist(wl.id)}
                     >
                       <span>{wl.title}</span>
-                      {adding && <Loader />}
+                      {addingToWatchlistId === wl.id && <Loader />}
                     </li>
                   ))}
                 </ul>
@@ -263,7 +278,7 @@ export default function AddToWatchlistModal({
                     <div className="flex justify-between">
                       <button
                         type="submit"
-                        disabled={creating}
+                        disabled={creating || !newTitle?.length}
                         className="
                            bg-gray-200 
                           text-black 
@@ -277,6 +292,8 @@ export default function AddToWatchlistModal({
                           ease-in-out
                           disabled:opacity-50
                           disabled:cursor-not-allowed
+                          disabled:bg-gray-200
+                          disabled:text-black 
                           min-w-[190px]
                           flex
                           justify-center

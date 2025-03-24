@@ -1,3 +1,5 @@
+// app/api/media/[media]/[id]/route.ts
+
 import { NextResponse } from "next/server";
 import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 
@@ -19,7 +21,7 @@ export const GET = async (request: Request, context: unknown) => {
     }
     const tmdbData = await tmdbRes.json();
 
-    // Use our enrichment function to handle OMDB data and caching
+    // use enrichment function to handle OMDB data and caching
     const enrichedData = await getEnrichedMediaData(tmdbData);
 
     return NextResponse.json(enrichedData);

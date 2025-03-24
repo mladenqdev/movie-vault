@@ -9,7 +9,6 @@ cloudinary.config({
 
 export async function POST(request: Request) {
   try {
-    // Parse the incoming form data.
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -17,12 +16,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    // Convert the File to a Base64 data URI.
+    // convert the File to a Base64 data URI.
     const buffer = await file.arrayBuffer();
     const base64 = Buffer.from(buffer).toString("base64");
     const dataUri = `data:${file.type};base64,${base64}`;
 
-    // Upload the image to Cloudinary.
+    // upload the image to Cloudinary.
     const result = await cloudinary.uploader.upload(dataUri, {
       folder: "profile_pics",
     });
