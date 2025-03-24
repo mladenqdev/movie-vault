@@ -52,6 +52,11 @@ export async function generateMetadata({
   }
 }
 
-export default function Page() {
+export default async function Page({
+  params,
+}: {
+  params: { media: string; id: string };
+}) {
+  await Promise.resolve(params);
   return <DetailsPage />;
 }
