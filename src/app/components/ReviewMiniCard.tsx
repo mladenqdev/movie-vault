@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import StarIcon from "./icons/StarIcon";
 import Loader from "./icons/Loader";
 import { UserReview } from "@/types/UserReview";
 import { MediaDetail } from "@/types/MediaDetail";
 import { useUser } from "@/contexts/UserContext";
+import Link from "next/link";
 
 interface ReviewMiniCardProps {
   review: UserReview;
@@ -31,16 +31,10 @@ const ReviewMiniCard = ({
   onUpvote,
   loadingReviewId,
 }: ReviewMiniCardProps) => {
-  const router = useRouter();
   const { user } = useUser();
 
   const handleCardClick = () => {
     if (onClick) onClick(review);
-  };
-
-  const handlePosterClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    router.push(`/protected/${review.mediaType}/${review.tmdbId}`);
   };
 
   // basic fields
@@ -150,7 +144,7 @@ const ReviewMiniCard = ({
         </button>
       )}
 
-      {/* Left side: Review Title + (optionally) Movie Info or Author */}
+      {/* left side: review title + (optionally) movie info or author */}
       <div>
         <h2 className="text-xl font-bold">{review.title}</h2>
 
@@ -166,7 +160,7 @@ const ReviewMiniCard = ({
         )}
       </div>
 
-      {/* Right side: rating + optional poster */}
+      {/* right side: rating + optional poster */}
       <div className="flex items-center space-x-4">
         <div className="flex flex-col items-end space-y-1">
           <div className="items-center justify-center space-x-1 hidden md:flex">
@@ -193,7 +187,7 @@ const ReviewMiniCard = ({
             </div>
           )}
 
-          {/* Add upvote count */}
+          {/* add upvote count */}
           <div className="text-sm text-gray-300">
             {review?.upvotes?.length || 0}{" "}
             {review?.upvotes?.length === 1 ? "upvote" : "upvotes"}
@@ -201,7 +195,10 @@ const ReviewMiniCard = ({
         </div>
 
         {showPoster && mediaDetail.poster_path && (
-          <div onClick={handlePosterClick}>
+          <Link
+            href={`/protected/${review.mediaType}/${review.tmdbId}`}
+            onClick={(e) => e.stopPropagation()}
+          >
             <Image
               src={`https://image.tmdb.org/t/p/w92/${mediaDetail.poster_path}`}
               alt={displayTitle}
@@ -209,7 +206,7 @@ const ReviewMiniCard = ({
               height={90}
               className="object-cover rounded border border-gray-600 transition-transform duration-300 hover:scale-[1.05] hover:shadow-xl"
             />
-          </div>
+          </Link>
         )}
       </div>
     </div>

@@ -1,17 +1,25 @@
 // app/register/page.tsx
 "use client";
 
+// core
+import { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { registerSchema } from "@/lib/validation/registerSchema";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Loader from "@/app/components/icons/Loader";
-import { useState } from "react";
-import EyeIcon from "@/app/components/icons/EyeIcon";
-import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
+
+// utility
+import { registerSchema } from "@/lib/validation/registerSchema";
+
+// contexts
 import { useNotification } from "@/contexts/NotificationContext";
 
+// icons and components
+import Loader from "@/app/components/icons/Loader";
+import EyeIcon from "@/app/components/icons/EyeIcon";
+import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
+
+// types
 type RegisterFormInputs = {
   email: string;
   password: string;
