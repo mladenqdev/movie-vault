@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.2",
+    "@huggingface/inference": "^2.6.4",
     "@prisma/client": "^6.5.0",
     "@supabase/supabase-js": "^2.49.1",
     "@types/bcrypt": "^5.0.2",
@@ -23,9 +24,9 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
     "react-quill-new": "^3.3.3",
+    "resend": "^4.1.2",
     "use-debounce": "^10.0.4",
-    "yup": "^1.6.1",
-    "@huggingface/inference": "^2.6.4"
+    "yup": "^1.6.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

@@ -25,10 +25,9 @@ import MediaCard from "@/app/components/MediaCard";
 import SingleWatchlistSkeleton from "@/app/components/skeletons/SingleWatchlistSkeleton";
 
 const refreshWatchlistItems = async (watchlist: Watchlist) => {
-  // For each media item in watchlist
   const updatedItems = await Promise.all(
     watchlist.mediaItems.map(async (item) => {
-      // Use existing endpoint to get fresh data
+      // use existing endpoint to get fresh data
       const response = await fetch(
         `/api/media/${item.mediaType}/${item.tmdbId}`
       );
@@ -46,7 +45,7 @@ const refreshWatchlistItems = async (watchlist: Watchlist) => {
     })
   );
 
-  // Update watchlist with fresh data
+  // update watchlist with fresh data
   const response = await fetch(`/api/watchlists/${watchlist.id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -115,7 +114,6 @@ const SingleWatchlistPage = () => {
     }
   }, [fetchWatchlistData, watchlistId]);
 
-  // Whenever debouncedSearchTerm changes, fetch search results
   useEffect(() => {
     const doSearch = async (query: string) => {
       if (!query.trim()) {
@@ -146,7 +144,7 @@ const SingleWatchlistPage = () => {
     }
   }, [debouncedSearchTerm]);
 
-  // Hide dropdown when clicking outside
+  // hide dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -245,12 +243,12 @@ const SingleWatchlistPage = () => {
       }
       const newItem: WatchlistMedia = await res.json();
 
-      // Instead of reloading the whole watchlist, update local state
+      // instead of reloading the whole watchlist, update local state
       setWatchlist((prev) =>
         prev ? { ...prev, mediaItems: [newItem, ...prev.mediaItems] } : prev
       );
 
-      // Clear search input and dropdown
+      // clear search input and dropdown
       setSearchTerm("");
       setSearchResults([]);
       showNotification({
@@ -270,7 +268,6 @@ const SingleWatchlistPage = () => {
     }
   };
 
-  // Render watchlist items with the same style as the search page
   const renderWatchlistItems = () => {
     if (!watchlist || watchlist.mediaItems.length === 0) {
       return <p>No items in this watchlist yet.</p>;
@@ -339,7 +336,7 @@ const SingleWatchlistPage = () => {
               className="w-full pl-10 p-2 bg-gray-700 text-white rounded-full border border-gray-600 focus:outline-none"
               placeholder="Add a title to this list..."
             />
-            {/* Search results dropdown */}
+            {/* search results dropdown */}
             {searchTerm && searchResults.length > 0 && (
               <div
                 ref={dropdownRef}
@@ -361,7 +358,7 @@ const SingleWatchlistPage = () => {
                       className="flex items-center px-4 py-2 hover:bg-gray-700 cursor-pointer"
                       onClick={() => handleAddItem(res)}
                     >
-                      {/* Poster Thumbnail */}
+                      {/* poster thumbnail */}
                       <div className="relative w-[30px] h-[45px] flex-shrink-0">
                         <Image
                           src={posterUrl}
@@ -370,7 +367,7 @@ const SingleWatchlistPage = () => {
                           className="object-cover rounded"
                         />
                       </div>
-                      {/* Textual Info */}
+                      {/* textual info */}
                       <div className="flex flex-col ml-3 flex-1">
                         <span>{displayTitle}</span>
                         {displayYear && (
@@ -380,7 +377,7 @@ const SingleWatchlistPage = () => {
                         )}
                       </div>
                       {searchResultId === res.tmdbId && <Loader />}
-                      {/* Plus Button */}
+                      {/* add (plus) btn */}
                       <button className="text-xl text-blue-400 hover:text-blue-200 ml-4 relative bottom-[2px]">
                         +
                       </button>
@@ -392,7 +389,6 @@ const SingleWatchlistPage = () => {
           </div>
         )}
 
-        {/* Watchlist Items */}
         {renderWatchlistItems()}
       </div>
     </div>
