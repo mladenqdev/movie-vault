@@ -76,8 +76,8 @@ Note: In production (Vercel), make sure to add these environment variables in yo
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome! Here's how you can help:
 
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+- 🐛 Report bugs by opening an issue
+- 💡 Propose new features or improvements
+- 🔧 Submit pull requests
