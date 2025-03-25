@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MovieVault
 
-## Getting Started
+MovieVault is a feature-rich web application for movie enthusiasts. It allows users to discover, rate, review and discuss movies and TV shows. The platform combines personal curation with community interaction, featuring detailed media information, user reviews, watchlists, real-time discussions, and an AI-powered movie assistant for personalized recommendations and insights.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- 🔐 **User Authentication**
+  - Secure email/password authentication
+  - Password reset functionality with email notifications
+- 🎬 **Media Management**
+  - Comprehensive movie and TV show details
+  - Personal rating system (1-10 scale)
+  - Community average ratings
+  - Watch trailers and stream video content
+- ✍️ **Reviews & Discussions**
+  - Write and edit detailed reviews with rich text formatting
+  - View and interact with community reviews
+  - Upvote system for reviews
+  - Real-time discussion boards for each title
+  - External reviews integration
+- 📋 **Watchlist Features**
+  - Create and manage multiple watchlists
+  - Add detailed media information to watchlists
+  - Community interaction through watchlist upvoting
+- 🤖 **AI Features**
+  - AI-powered movie assistant for recommendations
+  - Natural language interactions about movies and TV shows
+  - Personalized movie insights and discussions
+- 🎯 **User Experience**
+  - Responsive design
+  - Real-time updates
+  - Rich media previews
+
+## Tech Stack
+
+- **Framework:** Next.js 15 (App Router)
+- **Language:** TypeScript
+- **Auth:** NextAuth.js
+- **Database:** PostgreSQL with Prisma ORM
+- **Styling:** Tailwind CSS
+- **Email Service:** Resend
+- **AI:** Hugging Face (Mistral-7B)
+- **Deployment:** Vercel
+
+## Environment Variables
+
+The following environment variables are required to run the application.
+
+```env
+# Database (PostgreSQL connection URL)
+DATABASE_URL=""
+DIRECT_URL=""  # Only for direct database connections
+
+# Authentication
+NEXTAUTH_SECRET=""  # Random string for session encryption
+
+# Email Service
+RESEND_API_KEY=""  # API key from Resend
+NEXT_PUBLIC_APP_URL="http://localhost:3000"  # Your app URL
+
+# Media APIs
+TMDB_API_KEY=""  # API key from The Movie Database
+OMDB_API_KEY=""  # API key from Open Movie Database
+YOUTUBE_API_KEY=""  # API key from YouTube Data API
+
+# AI Services
+NEXT_PUBLIC_HUGGING_FACE_API_KEY=""  # API key from Hugging Face
+
+# Image Upload (Cloudinary)
+CLOUDINARY_CLOUD_NAME=""
+CLOUDINARY_API_KEY=""
+CLOUDINARY_API_SECRET=""
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Note: In production (Vercel), make sure to add these environment variables in your project settings. The base URL for authentication is automatically handled by Next.js and Vercel.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Contributing
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-## Learn More
+## License
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
