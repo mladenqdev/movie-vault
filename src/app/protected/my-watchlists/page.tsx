@@ -202,26 +202,25 @@ const MyWatchlistsPage = () => {
                     "
               >
                 {/* top row: left (title + desc), right (items + upvotes) */}
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex justify-between mb-2">
                   {/* left side: title & description */}
-                  <div className="mr-4">
-                    <h2 className="text-lg font-bold mb-1">
+                  <div className="flex-1 min-w-0 mr-4">
+                    <h2 className="text-lg font-bold mb-1 truncate">
                       {watchlist.title}
                     </h2>
                     {watchlist.description && (
-                      <p className="text-sm text-gray-300">
+                      <p className="text-sm text-gray-300 line-clamp-2">
                         {watchlist.description}
                       </p>
                     )}
                   </div>
                   {/* right side: # items & upvotes */}
-                  <div className="ml-4">
-                    <h2 className="text-lg font-bold mb-1">
+                  <div className="flex-shrink-0 ml-4 text-right">
+                    <h2 className="text-lg font-bold mb-1 whitespace-nowrap">
                       {watchlist.mediaItems.length}{" "}
                       {watchlist.mediaItems.length === 1 ? "item" : "items"}
                     </h2>
-                    <p className="text-sm text-gray-300">
-                      {" "}
+                    <p className="text-sm text-gray-300 whitespace-nowrap">
                       {watchlist?.upvotes?.length}{" "}
                       {watchlist?.upvotes?.length === 1 ? "upvote" : "upvotes"}
                     </p>
