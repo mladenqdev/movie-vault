@@ -243,7 +243,6 @@ export default function DiscussionPage() {
       // jump to last page
       const updatedCount = totalCount + 1;
       const newLastPage = Math.max(1, Math.ceil(updatedCount / pageSize));
-      setTotalCount(updatedCount);
       updatePage(newLastPage);
     } catch (err) {
       console.error("Error posting message:", err);
@@ -374,7 +373,7 @@ export default function DiscussionPage() {
       {totalPages > 1 && (
         <div className="max-w-[1044px] mx-auto px-[10px] mb-4 mt-2 flex items-center space-x-4 justify-center z-10 relative">
           <button
-            onClick={() => setPage((p) => Math.max(p - 1, 1))}
+            onClick={() => updatePage(Math.max(page - 1, 1))}
             disabled={page <= 1}
             className="
               bg-gray-200 
@@ -402,7 +401,7 @@ export default function DiscussionPage() {
           />
 
           <button
-            onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+            onClick={() => updatePage(Math.max(page + 1, 1))}
             disabled={page >= totalPages}
             className="
               bg-gray-200 

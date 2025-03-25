@@ -7,7 +7,6 @@ import { authOptions } from "@/lib/auth";
 
 const prisma = new PrismaClient();
 
-// GET /api/discussion?mediaType=movie&tmdbId=106
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mediaType = searchParams.get("mediaType");
