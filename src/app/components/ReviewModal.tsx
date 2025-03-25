@@ -88,7 +88,7 @@ export default function ReviewModal({
         {/* close btn */}
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 text-2xl text-gray-400 hover:text-gray-200"
+          className="absolute top-[-3px] right-[6px] text-2xl text-gray-400 hover:text-gray-200"
           aria-label="Close"
         >
           &times;
@@ -168,12 +168,11 @@ export default function ReviewModal({
                   justify-center
                   rounded-full 
                   w-full
+                  disabled:opacity-50
+                  disabled:cursor-not-allowed
+                  disabled:bg-gray-600
+                  disabled:text-white
                 bg-gray-200 text-black px-4 py-2 hover:bg-gray-600 hover:text-white transition-colors
-                ${
-                  !isDirty || !isValid || saving
-                    ? "opacity-50 cursor-not-allowed"
-                    : ""
-                }
               `}
             >
               {saving ? <Loader /> : "Save"}
