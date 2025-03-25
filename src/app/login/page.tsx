@@ -1,19 +1,26 @@
 // app/login/page.tsx
 "use client";
 
+// core
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { loginSchema } from "@/lib/validation/loginSchema";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+
+// utility
+import { loginSchema } from "@/lib/validation/loginSchema";
+
+// contexts
+import { useNotification } from "@/contexts/NotificationContext";
+
+// icons and components
 import Loader from "@/app/components/icons/Loader";
-import { useState } from "react";
 import EyeIcon from "@/app/components/icons/EyeIcon";
 import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
 
-import { useNotification } from "@/contexts/NotificationContext";
-
+// types
 type LoginFormInputs = {
   email: string;
   password: string;
@@ -88,7 +95,7 @@ const LoginPage = () => {
             type="email"
             placeholder="example@example.com"
             {...register("email")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
+            className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
           />
           {errors.email && (
             <p className="text-red-600 text-sm mt-1">{errors.email.message}</p>
@@ -107,7 +114,7 @@ const LoginPage = () => {
               id="password"
               type={showPassword ? "text" : "password"}
               {...register("password")}
-              className="border border-gray-300 p-3 w-full rounded text-gray-800"
+              className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
             />
             <button
               type="button"
@@ -127,6 +134,15 @@ const LoginPage = () => {
               {errors.password.message}
             </p>
           )}
+          <div className="text-right mt-1">
+            <button
+              type="button"
+              onClick={() => router.push("/forgot-password")}
+              className="text-sm text-gray-600 hover:text-gray-800 hover:underline focus:outline-none focus:ring-2 focus:ring-gray-400 rounded px-2"
+            >
+              Forgot Password?
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center justify-between mt-6">
