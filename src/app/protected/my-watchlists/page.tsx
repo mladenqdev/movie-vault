@@ -78,6 +78,8 @@ const MyWatchlistsPage = () => {
       setWatchlists((prev) => [...prev, newWatchlist]);
 
       handleCloseModal();
+      // navigate to the newly created watchlist
+      router.push(`/protected/watchlists/${newWatchlist.id}`);
     } catch (error) {
       console.error("Error creating watchlist:", error);
     } finally {
@@ -216,9 +218,13 @@ const MyWatchlistsPage = () => {
                   <div className="ml-4">
                     <h2 className="text-lg font-bold mb-1">
                       {watchlist.mediaItems.length}{" "}
-                      {watchlist.mediaItems.length > 1 ? "items" : "item"}
+                      {watchlist.mediaItems.length === 1 ? "item" : "items"}
                     </h2>
-                    <p className="text-sm text-gray-300">0 upvotes</p>
+                    <p className="text-sm text-gray-300">
+                      {" "}
+                      {watchlist?.upvotes?.length}{" "}
+                      {watchlist?.upvotes?.length === 1 ? "upvote" : "upvotes"}
+                    </p>
                   </div>
                 </div>
 

@@ -24,7 +24,7 @@ export async function GET(request: Request, context: unknown) {
       include: {
         mediaItems: {
           orderBy: {
-            createdAt: "desc",
+            createdAt: "asc",
           },
         },
         upvotes: true,
@@ -222,7 +222,7 @@ export async function PUT(request: Request, context: unknown) {
       include: {
         mediaItems: {
           orderBy: {
-            createdAt: "desc",
+            createdAt: "asc",
           },
         },
         upvotes: true,

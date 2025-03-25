@@ -245,7 +245,7 @@ const SingleWatchlistPage = () => {
 
       // instead of reloading the whole watchlist, update local state
       setWatchlist((prev) =>
-        prev ? { ...prev, mediaItems: [newItem, ...prev.mediaItems] } : prev
+        prev ? { ...prev, mediaItems: [...prev.mediaItems, newItem] } : prev
       );
 
       // clear search input and dropdown
