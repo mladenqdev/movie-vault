@@ -15,7 +15,7 @@ type CachedResults = {
 
 export default function PopularMedia() {
   const [mediaType, setMediaType] = useState<MediaType>("movie");
-  const [contentType, setContentType] = useState<ContentType>("top-rated");
+  const [contentType, setContentType] = useState<ContentType>("trending");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
