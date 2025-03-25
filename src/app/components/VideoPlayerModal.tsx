@@ -16,7 +16,7 @@ const VideoPlayerModal = ({
   imdbId,
 }: VideoPlayerModalProps) => {
   useEffect(() => {
-    // Add event listener for ESC key
+    // add event listener for ESC key
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -43,7 +43,7 @@ const VideoPlayerModal = ({
       }}
     >
       <div className="relative w-[100%] sm:w-[90%] aspect-video bg-black">
-        {/* Close Button */}
+        {/* close btn */}
         <button
           onClick={onClose}
           className="absolute -top-8 right-0 text-white text-2xl font-bold"
@@ -52,7 +52,6 @@ const VideoPlayerModal = ({
           &times;
         </button>
 
-        {/* Video Player */}
         <iframe
           className="w-full h-full"
           src={videoUrl}
