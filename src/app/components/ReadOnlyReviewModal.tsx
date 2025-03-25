@@ -49,7 +49,7 @@ const ReadOnlyReviewModal = ({
           )}
 
           <div className={`${!userReview ? "pt-6" : ""}`}>
-            <div className="max-h-[500px] overflow-auto">
+            <div className="max-h-[500px] overflow-auto mb-[5px]">
               <p
                 className="mb-6 px-3 py-3"
                 dangerouslySetInnerHTML={{ __html: review.content || "" }}

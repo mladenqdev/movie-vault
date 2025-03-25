@@ -19,6 +19,9 @@ export async function GET(request: Request) {
     if (allFlag) {
       // case 1: return all watchlists from all users
       watchlists = await prisma.watchlist.findMany({
+        orderBy: {
+          createdAt: "desc",
+        },
         include: {
           mediaItems: true,
           upvotes: true,
