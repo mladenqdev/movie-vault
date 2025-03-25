@@ -64,12 +64,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // get base URL from request
-    const protocol = process.env.VERCEL_ENV
-      ? "https"
-      : req.headers.get("x-forwarded-proto") || "http";
-    const host = process.env.VERCEL_URL || req.headers.get("host");
-    const baseUrl = `${protocol}://${host}`;
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     // create reset password URL
     const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
