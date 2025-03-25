@@ -155,7 +155,7 @@ const AllWatchlistsPage = () => {
             ))}
           </div>
         )}
-        {/* IF NO WATCHLISTS */}
+
         {filteredWatchlists.length === 0 && !loading ? (
           <p>No watchlists found.</p>
         ) : (
@@ -170,7 +170,6 @@ const AllWatchlistsPage = () => {
               return (
                 <div
                   key={watchlist.id}
-                  // Entire card is clickable except for the delete button
                   onClick={() =>
                     router.push(`/protected/watchlists/${watchlist.id}`)
                   }
@@ -189,9 +188,9 @@ const AllWatchlistsPage = () => {
                             cursor-pointer
                         "
                 >
-                  {/* Top row: left (title+desc), right (# items + upvotes) */}
+                  {/* top row: left (title+desc), right (# items + upvotes) */}
                   <div className="flex items-center justify-between mb-2">
-                    {/* Left side: Title & Description */}
+                    {/* left side: title & description */}
                     <div className="mr-4">
                       <h2 className="text-lg font-bold mb-1">
                         {watchlist.title}
@@ -202,7 +201,7 @@ const AllWatchlistsPage = () => {
                         </p>
                       )}
                     </div>
-                    {/* Right side: # items & upvotes */}
+                    {/* right side: # items & upvotes */}
                     <div className="ml-4">
                       <h2 className="text-lg font-bold mb-1">
                         {watchlist.mediaItems.length}{" "}
@@ -215,7 +214,7 @@ const AllWatchlistsPage = () => {
                     </div>
                   </div>
 
-                  {/* Bottom center: Delete or Upvote button based on ownership */}
+                  {/* bottom center: delete or upvote button based on ownership */}
                   {isOwner ? (
                     <button
                       onClick={(e) => {
