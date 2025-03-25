@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Loader from "@/app/components/icons/Loader";
 import { useState } from "react";
+import EyeIcon from "@/app/components/icons/EyeIcon";
+import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
 
 import { useNotification } from "@/contexts/NotificationContext";
 
@@ -21,6 +23,7 @@ const LoginPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -99,12 +102,26 @@ const LoginPage = () => {
           >
             Password
           </label>
-          <input
-            id="password"
-            type="password"
-            {...register("password")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
-          />
+          <div className="relative">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              {...register("password")}
+              className="border border-gray-300 p-3 w-full rounded text-gray-800"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeSlashIcon width={20} height={20} />
+              ) : (
+                <EyeIcon width={20} height={20} />
+              )}
+            </button>
+          </div>
           {errors.password && (
             <p className="text-red-600 text-sm mt-1">
               {errors.password.message}
