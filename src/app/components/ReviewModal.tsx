@@ -85,7 +85,7 @@ export default function ReviewModal({
           p-6 rounded-lg shadow-lg
         "
       >
-        {/* Close Button */}
+        {/* close btn */}
         <button
           onClick={onClose}
           className="absolute top-3 right-3 text-2xl text-gray-400 hover:text-gray-200"
@@ -94,19 +94,19 @@ export default function ReviewModal({
           &times;
         </button>
 
-        {/* Header: Media Title */}
+        {/* header - media title */}
         <div className="mb-6 border-b border-gray-700 pb-3">
           <h2 className="text-xl font-bold">
             {mediaTitle} {releaseYear ? `(${releaseYear})` : ""}
           </h2>
         </div>
 
-        {/* Form */}
+        {/* form */}
         <form
           onSubmit={handleSubmit(handleSave)}
           className="flex flex-col space-y-4"
         >
-          {/* Review Title */}
+          {/* review title */}
           <div>
             <label className="block mb-1 font-semibold">Title</label>
             <input
@@ -123,7 +123,7 @@ export default function ReviewModal({
             )}
           </div>
 
-          {/* Review Content */}
+          {/* review content */}
           <div>
             <label className="block mb-1 font-semibold">Content</label>
             <Controller
@@ -151,7 +151,6 @@ export default function ReviewModal({
             )}
           </div>
 
-          {/* Rating Section */}
           <div>
             <MediaRating
               mediaType={mediaType}
@@ -161,7 +160,6 @@ export default function ReviewModal({
             />
           </div>
 
-          {/* Save Button */}
           <div className="flex justify-end">
             <button
               type="submit"

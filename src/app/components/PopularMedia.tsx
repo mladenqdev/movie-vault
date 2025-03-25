@@ -6,7 +6,7 @@ import MediaCardSkeleton from "@/app/components/skeletons/MediaCardSkeleton";
 type MediaType = "movie" | "tv";
 type ContentType = "top-rated" | "trending";
 
-// Create a type for our cached results
+// create a type for our cached results
 type CachedResults = {
   [K in MediaType]: {
     [C in ContentType]: MediaDetail[];
@@ -19,7 +19,7 @@ export default function PopularMedia() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Initialize cache with empty arrays for all combinations
+  // initialize cache with empty arrays for all combinations
   const [cachedResults, setCachedResults] = useState<CachedResults>({
     movie: {
       "top-rated": [],
@@ -32,9 +32,9 @@ export default function PopularMedia() {
   });
 
   useEffect(() => {
-    // Check if we already have data for this combination
+    // check if we already have data for this combination
     if (cachedResults[mediaType][contentType].length > 0) {
-      return; // Use cached data
+      return; // use cached data
     }
 
     const fetchData = async () => {
@@ -56,7 +56,7 @@ export default function PopularMedia() {
           throw new Error("Invalid data format received");
         }
 
-        // Update cache with new results
+        // update cache with new results
         setCachedResults((prev) => ({
           ...prev,
           [mediaType]: {
@@ -75,7 +75,7 @@ export default function PopularMedia() {
     fetchData();
   }, [mediaType, contentType, cachedResults]);
 
-  // Get current results from cache
+  // get current results from cache
   const currentResults = cachedResults[mediaType][contentType];
 
   return (
@@ -94,12 +94,12 @@ export default function PopularMedia() {
         relative
       "
     >
-      {/* OVERLAY */}
+      {/* overlay */}
 
       <div className="absolute inset-0 bg-black opacity-70" />
       <div className="relative z-10">
         <div className="max-w-[1044px] mx-auto px-[10px] py-4">
-          {/* Media Type Tabs */}
+          {/* media type tabs */}
           <div className="flex w-full border-b border-gray-700 mb-4">
             <button
               className={`flex-1 px-4 py-1.5 text-base font-medium ${
@@ -123,7 +123,7 @@ export default function PopularMedia() {
             </button>
           </div>
 
-          {/* Content Type Tabs */}
+          {/* content type tabs */}
           <div className="flex w-full border-b border-gray-700 mb-4">
             <button
               className={`flex-1 px-4 py-1.5 text-base font-medium ${
@@ -147,7 +147,7 @@ export default function PopularMedia() {
             </button>
           </div>
 
-          {/* Results Grid */}
+          {/* results grid */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[...Array(4)].map((_, index) => (

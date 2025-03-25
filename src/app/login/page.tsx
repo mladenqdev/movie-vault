@@ -1,17 +1,26 @@
 // app/login/page.tsx
 "use client";
 
+// core
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { loginSchema } from "@/lib/validation/loginSchema";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Loader from "@/app/components/icons/Loader";
-import { useState } from "react";
 
+// utility
+import { loginSchema } from "@/lib/validation/loginSchema";
+
+// contexts
 import { useNotification } from "@/contexts/NotificationContext";
 
+// icons and components
+import Loader from "@/app/components/icons/Loader";
+import EyeIcon from "@/app/components/icons/EyeIcon";
+import EyeSlashIcon from "@/app/components/icons/EyeSlashIcon";
+
+// types
 type LoginFormInputs = {
   email: string;
   password: string;
@@ -21,6 +30,7 @@ const LoginPage = () => {
   const router = useRouter();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -85,7 +95,7 @@ const LoginPage = () => {
             type="email"
             placeholder="example@example.com"
             {...register("email")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
+            className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
           />
           {errors.email && (
             <p className="text-red-600 text-sm mt-1">{errors.email.message}</p>
@@ -99,17 +109,40 @@ const LoginPage = () => {
           >
             Password
           </label>
-          <input
-            id="password"
-            type="password"
-            {...register("password")}
-            className="border border-gray-300 p-3 w-full rounded text-gray-800"
-          />
+          <div className="relative">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              {...register("password")}
+              className="border border-gray-300 p-3 w-full rounded text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-400"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-800"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeSlashIcon width={20} height={20} />
+              ) : (
+                <EyeIcon width={20} height={20} />
+              )}
+            </button>
+          </div>
           {errors.password && (
             <p className="text-red-600 text-sm mt-1">
               {errors.password.message}
             </p>
           )}
+          <div className="text-right mt-1">
+            <button
+              type="button"
+              onClick={() => router.push("/forgot-password")}
+              className="text-sm text-gray-600 hover:text-gray-800 hover:underline focus:outline-none focus:ring-2 focus:ring-gray-400 rounded px-2"
+            >
+              Forgot Password?
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center justify-between mt-6">
