@@ -233,7 +233,7 @@ const ResetPasswordForm = () => {
               ease-in-out
               disabled:opacity-50
               disabled:cursor-not-allowed
-              min-w-[80px]
+              min-w-[148px]
               flex
               justify-center
               items-center
