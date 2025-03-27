@@ -28,7 +28,7 @@ const TopBar = () => {
   return (
     <header
       style={{ background: "linear-gradient(270deg, #333, #333 50%, #eee)" }}
-      className="fixed top-0 w-full bg-gray-900 text-white p-4 shadow z-50"
+      className="fixed top-0 w-full bg-gray-900 text-white py-[14.7px] px-4 shadow z-50"
     >
       <nav className="mx-auto flex w-full max-w-[1044px] items-center justify-between px-[10px]">
         <div className="flex items-center space-x-4">
@@ -36,11 +36,10 @@ const TopBar = () => {
             <Image
               src="/images/logo.png"
               alt="Logo"
-              width={32}
-              height={32}
+              width={72}
+              height={72}
               className="mr-2"
             />
-            <div className="text-2xl hidden md:block">MovieVault</div>
           </Link>
           <button
             onClick={() => setAssistantOpen(true)}
