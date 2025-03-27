@@ -99,11 +99,10 @@ const RegisterPage = () => {
           <Image
             src="/images/logo.png"
             alt="Logo"
-            width={64}
-            height={64}
+            width={108}
+            height={108}
             className="mb-2"
           />
-          <div className="text-2xl font-bold text-gray-800">MovieVault</div>
         </div>
 
         <div className="mb-4">
