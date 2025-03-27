@@ -126,7 +126,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     >
       <div
         style={{ background: "linear-gradient(20deg, #111, #111 70%, #333)" }}
-        className="relative w-full max-w-3xl h-[700px] text-white rounded-lg border border-gray-700 flex flex-col"
+        className="relative w-full max-w-[90%] sm:max-w-3xl h-[700px] text-white rounded-lg border border-gray-700 flex flex-col"
         onClick={stopPropagation}
       >
         {/* Header */}
