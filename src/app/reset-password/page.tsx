@@ -137,9 +137,9 @@ const ResetPasswordForm = () => {
           <Image
             src="/images/logo.png"
             alt="Logo"
-            width={64}
-            height={64}
-            className="mb-2"
+            width={108}
+            height={108}
+            className="mb-4"
           />
           <div className="text-2xl font-bold text-gray-800">
             Set New Password

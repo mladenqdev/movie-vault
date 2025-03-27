@@ -125,7 +125,9 @@ const MyWatchlistsPage = () => {
       <div className="text-white max-w-[1044px] mx-auto px-[10px] py-8 z-[9] relative">
         {/* header row: title on left, buttons on right */}
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-semibold">Personal Watchlists</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold">
+            Personal Watchlists
+          </h1>
           <div className="flex items-center space-x-4">
             <button
               onClick={handleOpenModal}
@@ -140,6 +142,8 @@ const MyWatchlistsPage = () => {
                 transition-colors 
                 duration-300 
                 ease-in-out
+                text-[12px]
+                sm:text-[18px]
               "
             >
               Create New Watchlist
@@ -161,6 +165,8 @@ const MyWatchlistsPage = () => {
                 transition-all
                 duration-300
                 ease-in-out
+                text-[14px]
+                sm:text-[18px]
               "
             >
               All User Watchlists
