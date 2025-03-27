@@ -10,26 +10,26 @@ interface MovieAssistantModalProps {
   onClose: () => void;
 }
 
-// Helper function to format message content with proper line breaks
+// helper function to format message content with proper line breaks
 const formatMessageContent = (content: string) => {
-  // Split content into lines and remove empty lines
+  // pplit content into lines and remove empty lines
   const lines = content.split("\n").filter((line) => line.trim() !== "");
 
   return lines.map((line, i) => {
-    // Check if this is a movie title line (contains year in parentheses)
+    // check if this is a movie title line (contains year in parentheses)
     const isTitle = /\(\d{4}\)$/.test(line);
-    // Check if this is a director line
+    // check if this is a director line
     const isDirector = line.startsWith("Director:");
-    // Check if this is a description line
+    // check if this is a description line
     const isDescription = line.startsWith("Description:");
-    // Check if this is a "Notable for:" line
+    // check if this is a "Notable for:" line
     const isNotableHeader = line === "Notable for:";
-    // Check if this is a bullet point
+    // check if this is a bullet point
     const isBullet = line.startsWith("- ");
-    // Check if this is a biographical intro (first line of a bio response)
+    // check if this is a biographical intro (first line of a bio response)
     const isBioIntro = i === 0 && line.includes(" is ") && !isTitle;
 
-    // Add appropriate styling based on line type
+    // add appropriate styling based on line type
     let className = "py-0.5 text-sm ";
     if (isTitle) {
       className += "text-base font-semibold mt-3";
@@ -66,7 +66,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Prevent background scrolling when modal is open
+  // prevent background scrolling when modal is open
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -126,7 +126,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     >
       <div
         style={{ background: "linear-gradient(20deg, #111, #111 70%, #333)" }}
-        className="relative w-full max-w-[90%] sm:max-w-3xl h-[700px] text-white rounded-lg border border-gray-700 flex flex-col"
+        className="relative w-full max-w-[90%] sm:max-w-3xl h-[450px] sm:h-[700px] text-white rounded-lg border border-gray-700 flex flex-col"
         onClick={stopPropagation}
       >
         {/* Header */}
@@ -140,7 +140,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
           </button>
         </div>
 
-        {/* Messages Area */}
+        {/* messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {messages.map((message, index) => (
             <div
@@ -170,7 +170,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Area */}
+        {/* input area */}
         <form onSubmit={handleSubmit} className="p-3 border-t border-gray-700">
           <div className="flex space-x-2">
             <input
@@ -179,7 +179,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about movies or TV shows..."
-              className="flex-1 px-3 py-1.5 rounded-lg bg-neutral-800 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-600"
+              className="flex-1 px-3 py-1.5 rounded-lg bg-neutral-800 text-[16px] sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-600"
               disabled={isLoading}
             />
             <button
