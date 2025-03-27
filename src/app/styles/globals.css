@@ -65,6 +65,12 @@ body {
 
 /* QUILL STYLES */
 
+@media (max-width: 640px) {
+  .ql-container {
+    font-size: 16px !important;
+  }
+}
+
 .ql-container {
   background-color: #333;
   border-radius: 4px;
