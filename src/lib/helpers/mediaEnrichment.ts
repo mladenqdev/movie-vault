@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { MediaDetail } from "@/types/MediaDetail";
-import { isOlderThanXMonths } from "@/lib/helpers/dateUtils";
+import { isOlderThanXMonths, isFresh } from "@/lib/helpers/dateUtils";
 
 const prisma = new PrismaClient();
 
@@ -91,7 +91,9 @@ export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
 
     // determine if we need fresh data
     const needsFreshData =
-      !cachedData || isOlderThanXMonths(cachedData.updatedAt, 1);
+      !cachedData ||
+      isOlderThanXMonths(cachedData.updatedAt, 1) ||
+      isFresh(tmdbData.release_date || tmdbData.first_air_date);
 
     if (!needsFreshData) {
       return {
