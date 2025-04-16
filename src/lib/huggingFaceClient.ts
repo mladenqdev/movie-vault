@@ -22,7 +22,7 @@ CRITICAL RULES:
 Director: [Name]
 Description: [1-2 sentences about the plot]
 Notable for:
-- [3-4 key points about awards, performances, or significance]
+- [2-3 key points about awards, performances, or significance]
 
 3. Maintain conversation context:
    - Read previous messages carefully
@@ -36,13 +36,18 @@ Notable for:
 Current conversation:`;
 
 const formatResponse = (text: string): string => {
-  // Remove any potential system prompt or conversation history that got included
-  const cleanResponse = text.split("Assistant:").pop()?.trim() || text;
+  // remove regurgitated user turn if present anywhere
+  const cleanedInitialText = text.replace(/^User:.*\n?/gm, "").trim();
+  // remove any potential system prompt or conversation history that got included
+  const cleanResponse =
+    cleanedInitialText.split("Assistant:").pop()?.trim() || cleanedInitialText;
 
-  // Remove any markdown formatting and clean up the text
+  // remove any markdown formatting and clean up the text
   const formattedText = cleanResponse
     // Remove markdown
     .replace(/\*\*/g, "")
+    // Remove turn markers
+    .replace(/\[Turn \d+\]\n?/g, "")
     // Ensure proper spacing after bullet points
     .replace(/^-(?!\s)/gm, "- ")
     // Ensure proper spacing after numbers in lists
@@ -79,7 +84,8 @@ export const generateMovieResponse = async (
     }]\nAssistant:`;
 
     const response = await hf.textGeneration({
-      model: "mistralai/Mistral-7B-Instruct-v0.2",
+      model: "HuggingFaceH4/zephyr-7b-beta",
+      //mistralai/Mistral-7B-Instruct-v0.2 not working atm
       inputs: prompt,
       parameters: {
         max_new_tokens: 350,
