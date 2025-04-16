@@ -39,7 +39,7 @@ MovieVault is a feature-rich web application for movie enthusiasts. It allows us
 - **Database:** PostgreSQL with Prisma ORM
 - **Styling:** Tailwind CSS
 - **Email Service:** Resend
-- **AI:** Hugging Face (Mistral-7B)
+- **AI:** Hugging Face (zephyr-7b-beta)
 - **Deployment:** Vercel
 
 ## Environment Variables
