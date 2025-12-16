@@ -28,8 +28,9 @@ const VideoPlayerModal = ({
 
   if (!isOpen) return null;
 
-  const baseUrl = "https://movie-vault-proxy.mldnq.com/embed";
-  // proxy private domain for https://vidsrc.io, to reduce amount of ads, expires on 22.03.2026
+  const baseUrl = "https://vidsrc-embed.ru/embed";
+  // was using proxy https://movie-vault-proxy.mldnq.com/embed, to reduce amount of ads, expires on 22.03.2026
+  // but now it seems the regular url is working fine ads-wise
 
   const videoUrl = `${baseUrl}/${
     mediaType === "movie" ? "movie" : "tv"
