@@ -39,7 +39,7 @@ MovieVault is a feature-rich web application for movie enthusiasts. It allows us
 - **Database:** PostgreSQL with Prisma ORM
 - **Styling:** Tailwind CSS
 - **Email Service:** Resend
-- **AI:** Hugging Face (zephyr-7b-beta)
+- **AI:** Groq (Llama 3.1 70B)
 - **Deployment:** Vercel
 
 ## Environment Variables
@@ -64,7 +64,7 @@ OMDB_API_KEY=""  # API key from Open Movie Database
 YOUTUBE_API_KEY=""  # API key from YouTube Data API
 
 # AI Services
-NEXT_PUBLIC_HUGGING_FACE_API_KEY=""  # API key from Hugging Face
+GROQ_API_KEY=""  # API key from Groq (https://console.groq.com)
 
 # Image Upload (Cloudinary)
 CLOUDINARY_CLOUD_NAME=""
