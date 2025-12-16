@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import crypto from "crypto";
 import { Resend } from "resend";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // email configuration
@@ -108,7 +106,5 @@ export async function POST(req: NextRequest) {
       { error: "An error occurred while processing your request" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

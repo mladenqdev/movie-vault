@@ -1,10 +1,8 @@
 // app/api/ratings/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth"; // if using NextAuth
-import { PrismaClient } from "@prisma/client";
 import { authOptions } from "@/lib/auth"; // your NextAuth config
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 // creates or updates the user's rating for a movie or TV show
 export async function POST(request: Request) {
