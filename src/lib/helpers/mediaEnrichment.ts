@@ -1,8 +1,6 @@
-import { PrismaClient } from "@prisma/client";
 import { MediaDetail } from "@/types/MediaDetail";
 import { isOlderThanXMonths, isFresh } from "@/lib/helpers/dateUtils";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 const OMDB_API_KEY = process.env.OMDB_API_KEY;
 const TMDB_API_KEY = process.env.TMDB_API_KEY;

@@ -1,17 +1,15 @@
 // app/api/user/update/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import bcrypt from "bcrypt";
+import prisma from "@/lib/prisma";
 
 interface UpdateData {
   username?: string;
   hashedPassword?: string;
   image?: string;
 }
-
-const prisma = new PrismaClient();
 
 export async function POST(req: NextRequest) {
   // check if user is logged in

@@ -1,9 +1,7 @@
 // app/api/register/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {
@@ -44,7 +42,5 @@ export async function POST(req: NextRequest) {
       { error: "Something went wrong" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

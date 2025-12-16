@@ -1,11 +1,9 @@
 // app/api/watchlists/[watchlistId]/items/route.ts
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { WatchlistMedia } from "@/types/Watchlist";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 export async function GET(request: Request, context: unknown) {
   const { params } = context as { params: { watchlistId: string } };
