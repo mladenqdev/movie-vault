@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 import { MediaDetail } from "@/types/MediaDetail";
 
+export const revalidate = 3600; // cache the enriched response for 1 hour in production
+
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
 export async function GET(request: Request) {

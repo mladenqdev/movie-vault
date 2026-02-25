@@ -88,10 +88,14 @@ export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
     });
 
     // determine if we need fresh data
+    // fresh media (released < 1 month ago) is re-enriched at most once per day,
+    // not on every request — otherwise trending items (always recent) bypass cache constantly
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const needsFreshData =
       !cachedData ||
       isOlderThanXMonths(cachedData.updatedAt, 1) ||
-      isFresh(tmdbData.release_date || tmdbData.first_air_date);
+      (isFresh(tmdbData.release_date || tmdbData.first_air_date) &&
+        cachedData.updatedAt < oneDayAgo);
 
     if (!needsFreshData) {
       return {
