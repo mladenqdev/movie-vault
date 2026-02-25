@@ -1,4 +1,7 @@
+"use client";
+
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 
 interface Message {
   role: "user" | "assistant";
@@ -135,9 +138,9 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overscroll-none"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 overscroll-none"
       onClick={onClose}
     >
       <div
@@ -208,7 +211,8 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

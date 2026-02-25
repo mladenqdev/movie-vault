@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { UserReview } from "@/types/UserReview";
 import { TMDBReview } from "@/types/TMDBReview";
 
@@ -12,6 +16,13 @@ const ReadOnlyReviewModal = ({
   externalReview,
   onClose,
 }: ReadOnlyReviewModalProps) => {
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
   // Use either user review or external review
@@ -23,14 +34,14 @@ const ReadOnlyReviewModal = ({
     ? userReview.user?.username || userReview.user?.email || "Unknown"
     : externalReview?.author || "Unknown";
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <div
         style={{ background: "linear-gradient(20deg, #333, #333 70%, #eee)" }}
-        className="relative w-full max-w-xl text-white rounded-lg border border-gray-500"
+        className="relative w-full max-w-xl text-white rounded-lg border border-gray-500 max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onClick={stopPropagation}
       >
         {/* Close Button */}
@@ -59,7 +70,8 @@ const ReadOnlyReviewModal = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

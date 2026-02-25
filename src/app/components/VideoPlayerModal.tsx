@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 interface VideoPlayerModalProps {
   isOpen: boolean;
@@ -26,6 +27,14 @@ const VideoPlayerModal = ({
     return () => window.removeEventListener("keyup", handleEsc);
   }, [onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const baseUrl = "https://vidsrc-embed.ru/embed";
@@ -36,9 +45,9 @@ const VideoPlayerModal = ({
     mediaType === "movie" ? "movie" : "tv"
   }/${imdbId}`;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -62,7 +71,8 @@ const VideoPlayerModal = ({
           // referrerPolicy="origin"
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

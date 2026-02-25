@@ -1,7 +1,8 @@
 // src/app/components/ReviewModal.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 
 import { Controller, useForm } from "react-hook-form";
@@ -43,6 +44,13 @@ export default function ReviewModal({
 }: ReviewModalProps) {
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
   const {
     register,
     handleSubmit,
@@ -69,9 +77,9 @@ export default function ReviewModal({
     e.stopPropagation();
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4"
       aria-modal="true"
       role="dialog"
       onClick={onClose}
@@ -80,9 +88,10 @@ export default function ReviewModal({
         onClick={stopPropagation}
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
         className="
-          relative w-full max-w-2xl 
+          relative w-full max-w-2xl
           bg-gray-900 text-white
           p-6 rounded-lg shadow-lg
+          max-h-[calc(100dvh-2rem)] overflow-y-auto
         "
       >
         {/* close btn */}
@@ -180,6 +189,7 @@ export default function ReviewModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

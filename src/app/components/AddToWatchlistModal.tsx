@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, FormEvent } from "react";
+import { createPortal } from "react-dom";
 import Loader from "@/app/components/icons/Loader";
 import { Watchlist } from "@/types/Watchlist";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -54,6 +55,14 @@ export default function AddToWatchlistModal({
   const [addingToWatchlistId, setAddingToWatchlistId] = useState<string | null>(
     null
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
 
   // fetch user's watchlists when the modal opens.
   useEffect(() => {
@@ -151,14 +160,14 @@ export default function AddToWatchlistModal({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black bg-opacity-70 z-[60] flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
-        className="relative w-full max-w-md p-6 rounded-lg shadow-lg"
+        className="relative w-full max-w-md p-6 rounded-lg shadow-lg max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -320,6 +329,7 @@ export default function AddToWatchlistModal({
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
