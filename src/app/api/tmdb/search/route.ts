@@ -1,8 +1,9 @@
 // app/api/tmdb/search/route.ts
 
 import { NextResponse } from "next/server";
-import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 import { MediaDetail } from "@/types/MediaDetail";
+import prisma from "@/lib/prisma";
+import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
@@ -18,7 +19,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    // fetch TMDB multi-search results
     const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(
       query
     )}`;
@@ -34,14 +34,25 @@ export async function GET(request: Request) {
     }
 
     // filter results to only movies and TV shows
-    const filteredResults = data.results.filter(
+    const results: MediaDetail[] = data.results.filter(
       (item: MediaDetail) =>
         item.media_type === "movie" || item.media_type === "tv"
     );
 
-    // enrich each result with OMDB data and cache it
+    // batch DB lookup first — one query instead of N
+    const tmdbIds = results.map((item) => item.id.toString());
+    const cachedItems = await prisma.cachedEnrichedMedia.findMany({
+      where: { tmdbId: { in: tmdbIds } },
+    });
+    const cacheMap = new Map(cachedItems.map((c) => [c.tmdbId, c]));
+
+    // use cache where available, enrich uncached items in parallel
     const enrichedResults = await Promise.all(
-      filteredResults.map((item: MediaDetail) => getEnrichedMediaData(item))
+      results.map((item) => {
+        const cached = cacheMap.get(item.id.toString());
+        if (cached) return Promise.resolve({ ...item, ...cached });
+        return getEnrichedMediaData(item);
+      })
     );
 
     return NextResponse.json({ results: enrichedResults });

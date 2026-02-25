@@ -211,7 +211,7 @@ const SingleWatchlistPage = () => {
 
   const handleAddItem = async (item: MediaDetail) => {
     const mediaType = item.media_type;
-    const tmdbId = String(item.tmdbId);
+    const tmdbId = String(item.id);
     const title = item.title || item.name || item.original_title || "Untitled";
     const posterPath = item.poster_path
       ? `https://image.tmdb.org/t/p/w500/${item.poster_path}`
@@ -222,7 +222,7 @@ const SingleWatchlistPage = () => {
     const ratings = Array.isArray(item.ratings) ? item.ratings : [];
     const released = item.released || releaseYear;
 
-    setSearchResultId(item.tmdbId);
+    setSearchResultId(String(item.id));
     try {
       const res = await fetch(`/api/watchlists/${watchlistId}`, {
         method: "POST",
@@ -376,7 +376,7 @@ const SingleWatchlistPage = () => {
                           </span>
                         )}
                       </div>
-                      {searchResultId === res.tmdbId && <Loader />}
+                      {searchResultId === String(res.id) && <Loader />}
                       {/* add (plus) btn */}
                       <button className="text-xl text-blue-400 hover:text-blue-200 ml-4 relative bottom-[2px]">
                         +
