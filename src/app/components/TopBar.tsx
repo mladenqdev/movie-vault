@@ -32,7 +32,7 @@ const TopBar = () => {
     >
       <nav className="mx-auto flex w-full max-w-[1044px] items-center justify-between px-[10px]">
         <div className="flex items-center space-x-4">
-          <Link href="/protected/home" className="flex items-center space-x-2">
+          <Link href="/home" className="flex items-center space-x-2">
             <Image
               src="/images/logo.png"
               alt="Logo"
@@ -65,10 +65,10 @@ const TopBar = () => {
           <button onClick={handleProfileClick} className="hover:text-gray-300">
             Profile
           </button>
-          <Link href="/protected/my-reviews" className="hover:text-gray-300">
+          <Link href="/my-reviews" className="hover:text-gray-300">
             My Reviews
           </Link>
-          <Link href="/protected/my-watchlists" className="hover:text-gray-300">
+          <Link href="/my-watchlists" className="hover:text-gray-300">
             My Watchlists
           </Link>
 
@@ -183,14 +183,14 @@ const TopBar = () => {
             Profile
           </button>
           <Link
-            href="/protected/my-reviews"
+            href="/my-reviews"
             onClick={handleMenuToggle}
             className="hover:text-gray-300"
           >
             My Reviews
           </Link>
           <Link
-            href="/protected/my-watchlists"
+            href="/my-watchlists"
             onClick={handleMenuToggle}
             className="hover:text-gray-300"
           >

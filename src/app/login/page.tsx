@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 
 // utility
@@ -28,6 +28,7 @@ type LoginFormInputs = {
 
 const LoginPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { showNotification } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -49,7 +50,8 @@ const LoginPage = () => {
       redirect: false,
     });
     if (res?.ok) {
-      router.push("/");
+      const callbackUrl = searchParams.get("callbackUrl") || "/home";
+      router.push(callbackUrl);
     } else {
       showNotification({
         message: "Invalid credentials",

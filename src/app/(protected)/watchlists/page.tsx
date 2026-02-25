@@ -171,7 +171,7 @@ const AllWatchlistsPage = () => {
                 <div
                   key={watchlist.id}
                   onClick={() =>
-                    router.push(`/protected/watchlists/${watchlist.id}`)
+                    router.push(`/watchlists/${watchlist.id}`)
                   }
                   className="
                             relative

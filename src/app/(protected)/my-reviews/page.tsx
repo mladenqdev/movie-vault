@@ -1,4 +1,4 @@
-// src/app/protected/my-reviews/page.tsx
+// src/app/my-reviews/page.tsx
 "use client";
 
 // core

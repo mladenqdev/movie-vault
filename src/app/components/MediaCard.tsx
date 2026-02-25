@@ -77,7 +77,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
   }
 
   return (
-    <Link className="flex" href={`/protected/${mediaType}/${result.tmdbId}`}>
+    <Link className="flex" href={`/${mediaType}/${result.tmdbId}`}>
       <div
         key={result.id}
         className={`

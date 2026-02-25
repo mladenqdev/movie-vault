@@ -16,4 +16,14 @@ export default withAuth(
   }
 );
 
-export const config = { matcher: ["/protected/:path*"] };
+export const config = {
+  matcher: [
+    "/home",
+    "/search",
+    "/my-reviews",
+    "/my-watchlists",
+    "/watchlists/:path*",
+    "/movie/:path*",
+    "/tv/:path*",
+  ],
+};

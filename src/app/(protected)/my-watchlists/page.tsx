@@ -79,7 +79,7 @@ const MyWatchlistsPage = () => {
 
       handleCloseModal();
       // navigate to the newly created watchlist
-      router.push(`/protected/watchlists/${newWatchlist.id}`);
+      router.push(`/watchlists/${newWatchlist.id}`);
     } catch (error) {
       console.error("Error creating watchlist:", error);
     } finally {
@@ -149,7 +149,7 @@ const MyWatchlistsPage = () => {
               Create New Watchlist
             </button>
             <Link
-              href="/protected/watchlists"
+              href="/watchlists"
               className="
                 text-gray-200 
                 hover:text-white 
@@ -190,7 +190,7 @@ const MyWatchlistsPage = () => {
               <div
                 key={watchlist.id}
                 onClick={() =>
-                  router.push(`/protected/watchlists/${watchlist.id}`)
+                  router.push(`/watchlists/${watchlist.id}`)
                 }
                 className="
                         relative

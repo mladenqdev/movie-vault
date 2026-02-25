@@ -40,7 +40,7 @@ const HeroBannerSearch = () => {
 
   function handleSearch() {
     if (!searchTerm) return;
-    router.push(`/protected/search?query=${encodeURIComponent(searchTerm)}`);
+    router.push(`/search?query=${encodeURIComponent(searchTerm)}`);
   }
 
   // skeleton

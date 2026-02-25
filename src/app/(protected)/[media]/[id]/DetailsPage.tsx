@@ -1,4 +1,4 @@
-// src/app/protected/[media]/[id]/DetailsPage.tsx
+// src/app/[media]/[id]/DetailsPage.tsx
 "use client";
 
 // core
@@ -449,7 +449,7 @@ const DetailsPage = () => {
                   </button>
                 )}
                 <Link
-                  href={`/protected/${media}/${id}/reviews`}
+                  href={`/${media}/${id}/reviews`}
                   className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-0.5 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
                 >
                   All Reviews
@@ -463,7 +463,7 @@ const DetailsPage = () => {
                 </button>
 
                 <Link
-                  href={`/protected/${media}/${id}/discussion`}
+                  href={`/${media}/${id}/discussion`}
                   className="w-full sm:w-auto flex items-center h-[34px] justify-center space-x-1 px-4 py-1 text-white border border-transparent transition-colors duration-300 hover:border-white rounded"
                 >
                   Discussion Board

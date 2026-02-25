@@ -1,4 +1,4 @@
-// src/app/protected/[media]/[id]/page.tsx
+// src/app/[media]/[id]/page.tsx
 import { Metadata } from "next";
 
 import DetailsPage from "./DetailsPage";

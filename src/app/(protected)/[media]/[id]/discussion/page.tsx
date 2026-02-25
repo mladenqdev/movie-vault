@@ -1,4 +1,4 @@
-// src/app/protected/[media]/[id]/discussion/page.tsx
+// src/app/[media]/[id]/discussion/page.tsx
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -290,7 +290,7 @@ export default function DiscussionPage() {
           </h1>
           <div
             className="cursor-pointer ml-4"
-            onClick={() => router.push(`/protected/${media}/${id}`)}
+            onClick={() => router.push(`/${media}/${id}`)}
           >
             <Image
               src={posterUrl}

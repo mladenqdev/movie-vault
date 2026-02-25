@@ -196,7 +196,7 @@ const ReviewMiniCard = ({
 
         {showPoster && mediaDetail.poster_path && (
           <Link
-            href={`/protected/${review.mediaType}/${review.tmdbId}`}
+            href={`/${review.mediaType}/${review.tmdbId}`}
             onClick={(e) => e.stopPropagation()}
           >
             <Image

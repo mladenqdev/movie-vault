@@ -1,4 +1,4 @@
-// app/protected/search/page.tsx
+// app/search/page.tsx
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
@@ -61,7 +61,7 @@ const SearchResultsPage = () => {
 
   const handleSearch = () => {
     if (!searchTerm) return;
-    router.push(`/protected/search?query=${encodeURIComponent(searchTerm)}`);
+    router.push(`/search?query=${encodeURIComponent(searchTerm)}`);
   };
 
   const renderCards = () => {

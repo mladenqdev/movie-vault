@@ -159,7 +159,7 @@ const ReviewsPage = () => {
 
           {/* poster */}
           <Link
-            href={`/protected/${media}/${id}`}
+            href={`/${media}/${id}`}
             className="mt-[15px] md:mt-0 block"
           >
             <Image

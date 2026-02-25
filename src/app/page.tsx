@@ -12,6 +12,6 @@ export default async function Root() {
     redirect("/login");
   } else {
     // if the user is logged in, redirect to protected homepage
-    redirect("/protected/home");
+    redirect("/home");
   }
 }
