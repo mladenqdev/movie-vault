@@ -2,7 +2,7 @@
 "use client";
 
 // core
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { signIn } from "next-auth/react";
@@ -26,7 +26,7 @@ type LoginFormInputs = {
   password: string;
 };
 
-const LoginPage = () => {
+const LoginForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showNotification } = useNotification();
@@ -183,5 +183,11 @@ const LoginPage = () => {
     </div>
   );
 };
+
+const LoginPage = () => (
+  <Suspense>
+    <LoginForm />
+  </Suspense>
+);
 
 export default LoginPage;

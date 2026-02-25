@@ -89,21 +89,21 @@ const SingleWatchlistPage = () => {
       }
       const { data } = await res.json();
       setWatchlist(data);
+      setLoadingWatchlist(false);
 
-      // check if data is stale and needs refresh
+      // refresh stale data truly in the background — don't block rendering
       if (
         isOlderThanXMonths(
           data.lastUpdated ? new Date(data.lastUpdated) : null,
           3
         )
       ) {
-        // update in background
-        const { data: updatedData } = await refreshWatchlistItems(data);
-        setWatchlist(updatedData);
+        refreshWatchlistItems(data)
+          .then(({ data: updatedData }) => setWatchlist(updatedData))
+          .catch((err) => console.error("Background refresh failed:", err));
       }
     } catch (error) {
       console.error("Error fetching watchlist:", error);
-    } finally {
       setLoadingWatchlist(false);
     }
   }, [watchlistId]);
