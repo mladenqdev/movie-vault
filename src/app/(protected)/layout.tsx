@@ -40,7 +40,7 @@ export default function ProtectedLayout({
     <div>
       <TopBar />
 
-      <main className="pt-[71.5px]">{children}</main>
+      <main className="pt-[calc(71.5px+env(safe-area-inset-top))]">{children}</main>
     </div>
   );
 }

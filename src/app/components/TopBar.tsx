@@ -28,7 +28,7 @@ const TopBar = () => {
   return (
     <header
       style={{ background: "linear-gradient(270deg, #333, #333 50%, #eee)" }}
-      className="fixed top-0 w-full bg-gray-900 text-white py-[14.7px] px-4 shadow z-50"
+      className="fixed top-0 w-full bg-gray-900 text-white pt-[calc(14.7px+env(safe-area-inset-top))] pb-[14.7px] px-4 shadow z-50"
     >
       <nav className="mx-auto flex w-full max-w-[1044px] items-center justify-between px-[10px]">
         <div className="flex items-center space-x-4">
@@ -149,7 +149,7 @@ const TopBar = () => {
           background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
         }}
         className={`
-          fixed top-[71.5px] bottom-0 left-0 right-0
+          fixed top-[calc(71.5px+env(safe-area-inset-top))] bottom-0 left-0 right-0
           bg-gray-900 text-white p-4
           transform transition-transform duration-300
           ${menuOpen ? "translate-x-0" : "translate-x-full"}
