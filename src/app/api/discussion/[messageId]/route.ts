@@ -4,6 +4,16 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
+// never expose hashedPassword / resetToken through the user relation
+const safeUserSelect = {
+  id: true,
+  username: true,
+  email: true,
+  image: true,
+} as const;
+
+const MAX_CONTENT_LENGTH = 10000;
+
 export async function GET(request: Request, context: unknown) {
   const { params } = context as { params: { messageId: string } };
   const { messageId } = await Promise.resolve(params);
@@ -14,7 +24,7 @@ export async function GET(request: Request, context: unknown) {
   try {
     const message = await prisma.discussionMessage.findUnique({
       where: { id: messageId },
-      include: { user: true },
+      include: { user: { select: safeUserSelect } },
     });
     return NextResponse.json(message);
   } catch (error) {
@@ -41,6 +51,13 @@ export async function PUT(request: Request, context: unknown) {
       return NextResponse.json({ error: "Missing content" }, { status: 400 });
     }
 
+    if (typeof content !== "string" || content.length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        { error: "Message is too long" },
+        { status: 400 }
+      );
+    }
+
     // check if the message exists
     const existing = await prisma.discussionMessage.findUnique({
       where: { id: messageId },
@@ -58,7 +75,7 @@ export async function PUT(request: Request, context: unknown) {
     const updated = await prisma.discussionMessage.update({
       where: { id: messageId },
       data: { content, edited: true },
-      include: { user: true },
+      include: { user: { select: safeUserSelect } },
     });
 
     return NextResponse.json(updated);

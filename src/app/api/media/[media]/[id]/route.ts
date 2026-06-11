@@ -9,6 +9,10 @@ export const GET = async (request: Request, context: unknown) => {
   const { params } = context as { params: { media: string; id: string } };
   const { media, id } = await Promise.resolve(params);
 
+  if (media !== "movie" && media !== "tv") {
+    return NextResponse.json({ error: "Invalid media type" }, { status: 400 });
+  }
+
   try {
     const tmdbRes = await fetch(
       `https://api.themoviedb.org/3/${media}/${id}?api_key=${TMDB_API_KEY}&append_to_response=videos,credits,external_ids`
@@ -22,7 +26,7 @@ export const GET = async (request: Request, context: unknown) => {
     const tmdbData = await tmdbRes.json();
 
     // use enrichment function to handle OMDB data and caching
-    const enrichedData = await getEnrichedMediaData(tmdbData);
+    const enrichedData = await getEnrichedMediaData(tmdbData, media);
 
     return NextResponse.json(enrichedData);
   } catch (error) {

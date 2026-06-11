@@ -20,7 +20,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Custom hook za jednostavnije korištenje
 export function useUser() {
   const context = useContext(UserContext);
   if (!context) {

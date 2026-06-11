@@ -11,6 +11,13 @@ export async function GET(request: Request, context: unknown) {
     const { params } = context as { params: { media: string; id: string } };
     const { media, id } = await Promise.resolve(params);
 
+    if (media !== "movie" && media !== "tv") {
+      return NextResponse.json(
+        { error: "Invalid media type" },
+        { status: 400 }
+      );
+    }
+
     if (!TMDB_API_KEY) {
       console.error("Missing TMDB API key");
       return NextResponse.json(
@@ -38,7 +45,7 @@ export async function GET(request: Request, context: unknown) {
     // use enrichment function to handle OMDB data and caching
     const enrichedResults = await Promise.all(
       results.map((item: MediaDetail) =>
-        getEnrichedMediaData(item as MediaDetail)
+        getEnrichedMediaData(item as MediaDetail, media)
       )
     );
 

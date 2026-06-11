@@ -2,7 +2,8 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import useSWR from "swr";
 import { MediaDetail } from "@/types/MediaDetail";
 
 import SearchIcon from "@/app/components/icons/SearchIcon";
@@ -16,30 +17,15 @@ const SearchResultsPage = () => {
   const initialQuery = searchParams.get("query") || "";
   const [searchTerm, setSearchTerm] = useState(initialQuery);
 
-  const [results, setResults] = useState<MediaDetail[]>([]);
-  const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<"movie" | "tv">("movie");
 
-  useEffect(() => {
-    if (!initialQuery) return;
-    setLoading(true);
-
-    const fetchData = async () => {
-      try {
-        const res = await fetch(
-          `/api/tmdb/search?query=${encodeURIComponent(initialQuery)}`
-        );
-        const data = await res.json();
-        setResults(data.results || []);
-      } catch (error) {
-        console.error("Search fetch error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [initialQuery]);
+  // null key = don't fetch until there's a query
+  const { data, isLoading: loading } = useSWR<{ results: MediaDetail[] }>(
+    initialQuery
+      ? `/api/tmdb/search?query=${encodeURIComponent(initialQuery)}`
+      : null
+  );
+  const results = data?.results ?? [];
 
   const filteredResults = results
     .filter((item) => item.media_type === filter)

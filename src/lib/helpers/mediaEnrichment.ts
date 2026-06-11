@@ -7,6 +7,7 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
 type EnrichedData = {
   tmdbId: string;
+  mediaType: "movie" | "tv";
   imdbId?: string | null;
   cast?: string | null;
   released?: string | null;
@@ -76,15 +77,19 @@ const fetchTMDBExternalIds = async (
  * 4. Caches the enriched data
  *
  * @param tmdbData - The base media data from TMDB
+ * @param mediaType - "movie" or "tv"; TMDB ids are only unique per type
  * @returns Promise containing the enriched media data, or original TMDB data if enrichment fails
  */
-export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
+export const getEnrichedMediaData = async (
+  tmdbData: MediaDetail,
+  mediaType: "movie" | "tv"
+) => {
   try {
     const tmdbId = tmdbData.id.toString();
 
     // check cache
     const cachedData = await prisma.cachedEnrichedMedia.findUnique({
-      where: { tmdbId },
+      where: { tmdbId_mediaType: { tmdbId, mediaType } },
     });
 
     // determine if we need fresh data
@@ -110,11 +115,8 @@ export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
     // get IMDB ID - either from provided external_ids or fetch it
     let imdbId = tmdbData.external_ids?.imdb_id;
 
-    if (!imdbId && tmdbData.media_type) {
-      const externalIds = await fetchTMDBExternalIds(
-        tmdbData.media_type,
-        tmdbData.id
-      );
+    if (!imdbId) {
+      const externalIds = await fetchTMDBExternalIds(mediaType, tmdbData.id);
       imdbId = externalIds?.imdb_id;
       // update tmdbData with the fetched external_ids
       tmdbData.external_ids = externalIds;
@@ -122,6 +124,7 @@ export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
 
     let enrichedData: EnrichedData = {
       tmdbId,
+      mediaType,
       imdbId,
     };
 
@@ -162,7 +165,7 @@ export const getEnrichedMediaData = async (tmdbData: MediaDetail) => {
 
     // upsert to cache
     await prisma.cachedEnrichedMedia.upsert({
-      where: { tmdbId },
+      where: { tmdbId_mediaType: { tmdbId, mediaType } },
       create: enrichedData,
       update: enrichedData,
     });

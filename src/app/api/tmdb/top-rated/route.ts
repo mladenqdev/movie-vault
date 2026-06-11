@@ -7,7 +7,8 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY;
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const mediaType = searchParams.get("mediaType") || "movie";
+    const mediaType: "movie" | "tv" =
+      searchParams.get("mediaType") === "tv" ? "tv" : "movie";
 
     if (!TMDB_API_KEY) {
       console.error("Missing TMDB API key");
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     // enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
       results.map((item: MediaDetail) =>
-        getEnrichedMediaData(item as MediaDetail)
+        getEnrichedMediaData(item as MediaDetail, mediaType)
       )
     );
 

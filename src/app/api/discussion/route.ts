@@ -5,6 +5,16 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
+// never expose hashedPassword / resetToken through the user relation
+const safeUserSelect = {
+  id: true,
+  username: true,
+  email: true,
+  image: true,
+} as const;
+
+const MAX_CONTENT_LENGTH = 10000;
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const mediaType = searchParams.get("mediaType");
@@ -19,8 +29,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const page = parseInt(pageParam, 10);
-  const pageSize = parseInt(pageSizeParam, 10);
+  const page = Math.max(parseInt(pageParam, 10) || 1, 1);
+  const pageSize = Math.min(Math.max(parseInt(pageSizeParam, 10) || 20, 1), 100);
 
   // total messages for this media
   const totalCount = await prisma.discussionMessage.count({
@@ -33,7 +43,7 @@ export async function GET(request: Request) {
     orderBy: { createdAt: "asc" },
     skip: (page - 1) * pageSize,
     take: pageSize,
-    include: { user: true },
+    include: { user: { select: safeUserSelect } },
   });
 
   return NextResponse.json({
@@ -60,6 +70,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (typeof content !== "string" || content.length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        { error: "Message is too long" },
+        { status: 400 }
+      );
+    }
+
     const newMessage = await prisma.discussionMessage.create({
       data: {
         userId: session.user.id,
@@ -67,7 +84,7 @@ export async function POST(request: Request) {
         tmdbId,
         content,
       },
-      include: { user: true },
+      include: { user: { select: safeUserSelect } },
     });
 
     return NextResponse.json(newMessage);

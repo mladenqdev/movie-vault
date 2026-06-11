@@ -2,7 +2,8 @@
 "use client";
 
 // core
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
+import useSWR from "swr";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import Loader from "@/app/components/icons/Loader";
 import PlayIcon from "@/app/components/icons/PlayIcon";
 
 import MediaDetailsSkeleton from "@/app/components/skeletons/MediaDetailsSkeleton";
+import BaseModal from "@/app/components/BaseModal";
 import ReviewModal from "@/app/components/ReviewModal";
 import AddToWatchlistModal from "@/app/components/AddToWatchlistModal";
 import MediaRating from "@/app/components/MediaRating";
@@ -36,17 +38,32 @@ import RecommendedWatch from "@/app/components/RecommendedWatch";
 const DetailsPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
   const { showNotification } = useNotification();
-  const [data, setData] = useState<MediaDetail | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  // media (movie or tv show) general data
+  const {
+    data,
+    error,
+    isLoading: loading,
+  } = useSWR<MediaDetail>(`/api/media/${media}/${id}`);
 
-  // user media rating states
-  const [userMediaRating, setUserMediaRating] = useState<number>(0);
-  const [mediaRatingLoading, setMediaRatingLoading] = useState<boolean>(true);
+  // user's media rating
+  const {
+    data: userRatingData,
+    isLoading: mediaRatingLoading,
+    mutate: mutateUserRating,
+  } = useSWR<{ userRating: { rating: number } | null }>(
+    `/api/ratings?mediaType=${media}&tmdbId=${id}`
+  );
+  const userMediaRating = userRatingData?.userRating?.rating ?? 0;
 
-  // avg media rating states
-  const [avgRating, setAvgRating] = useState<number>(0);
-  const [avgRatingLoading, setAvgRatingLoading] = useState<boolean>(true);
+  // average media rating
+  const {
+    data: avgRatingData,
+    isLoading: avgRatingLoading,
+    mutate: mutateAvgRating,
+  } = useSWR<{ average: number | null }>(
+    `/api/ratings/average?mediaType=${media}&tmdbId=${id}`
+  );
+  const avgRating = avgRatingData?.average || 0;
 
   // trailer modal states
   const [showTrailer, setShowTrailer] = useState(false);
@@ -58,103 +75,26 @@ const DetailsPage = () => {
 
   // reviews
   const [showReview, setShowReview] = useState(false);
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [userReview, setUserReview] = useState<{
-    title: string;
-    content: string;
-  } | null>(null);
+  const {
+    data: userReviewData,
+    isLoading: reviewLoading,
+    mutate: mutateUserReview,
+  } = useSWR<{ title: string; content: string } | null>(
+    `/api/reviews?mediaType=${media}&tmdbId=${id}&user=true`
+  );
+  const userReview = userReviewData
+    ? { title: userReviewData.title, content: userReviewData.content }
+    : null;
 
   // external review modal state
   const [selectedExternalReview, setSelectedExternalReview] =
     useState<TMDBReview | null>(null);
 
-  // media (movie or tv show) general data
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await fetch(`/api/media/${media}/${id}`);
-        if (!res.ok) {
-          throw new Error("Failed to fetch detail data");
-        }
-        const json = await res.json();
-        setData(json);
-      } catch (err: unknown) {
-        let message = "An unknown error occurred";
-        if (err instanceof Error) {
-          message = err.message;
-        }
-        setError(message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [media, id]);
-
-  // user's media rating
-  useEffect(() => {
-    async function fetchUserRating() {
-      const res = await fetch(`/api/ratings?mediaType=${media}&tmdbId=${id}`);
-      const data = await res.json();
-
-      if (data.userRating?.rating) {
-        setUserMediaRating(data.userRating.rating);
-      }
-      setMediaRatingLoading(false);
-    }
-    fetchUserRating();
-  }, [media, id, avgRating]);
-
-  // fetch average media rating
-  const fetchAvgRating = useCallback(async () => {
-    setAvgRatingLoading(true);
-    try {
-      const res = await fetch(
-        `/api/ratings/average?mediaType=${media}&tmdbId=${id}`
-      );
-      if (!res.ok) {
-        throw new Error("Failed to fetch average rating");
-      }
-      const data = await res.json();
-      setAvgRating(data.average || 0);
-    } catch (error) {
-      console.error("Error fetching average rating:", error);
-    } finally {
-      setAvgRatingLoading(false);
-    }
-  }, [media, id]);
-
-  useEffect(() => {
-    fetchAvgRating();
-  }, [media, id, fetchAvgRating]);
-
-  // fetch user review
-  const fetchUserReview = useCallback(async () => {
-    try {
-      setReviewLoading(true);
-      const res = await fetch(
-        `/api/reviews?mediaType=${media}&tmdbId=${id}&user=true`
-      );
-      if (res.ok) {
-        const review = await res.json();
-        if (review) {
-          setUserReview({ title: review.title, content: review.content });
-        } else {
-          setUserReview(null);
-        }
-      } else {
-        console.error("Failed to fetch user review");
-      }
-    } catch (err) {
-      console.error("Error fetching review:", err);
-    } finally {
-      setReviewLoading(false);
-    }
-  }, [media, id]);
-
-  useEffect(() => {
-    fetchUserReview();
-  }, [media, id, fetchUserReview]);
+  // refresh the user's rating and the average after a rating is saved
+  const handleRatingSaved = () => {
+    mutateUserRating();
+    mutateAvgRating();
+  };
 
   const handleReviewSave = async (reviewData: {
     title: string;
@@ -177,7 +117,7 @@ const DetailsPage = () => {
         throw new Error(errorData.error || "Failed to save review");
       }
 
-      await fetchUserReview();
+      await mutateUserReview();
       setShowReview(false);
       showNotification({
         message: "Your review has been saved!",
@@ -222,7 +162,8 @@ const DetailsPage = () => {
   }, [data, media]);
 
   if (loading) return <MediaDetailsSkeleton />;
-  if (error || !data) return <p>Error: {error || "Data not found"}</p>;
+  if (error || !data)
+    return <p>Error: {error?.message || "Data not found"}</p>;
 
   const { imdb, tmdb, metacritic, rottenTomatoes } = parseRatings(data.ratings);
 
@@ -414,7 +355,7 @@ const DetailsPage = () => {
                       mediaType={media}
                       tmdbId={id}
                       initialRating={userMediaRating}
-                      callbackFunc={fetchAvgRating}
+                      callbackFunc={handleRatingSaved}
                     />
                   )}
 
@@ -536,7 +477,11 @@ const DetailsPage = () => {
 
       {/* trailer modal */}
       {showTrailer && trailerKey && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <BaseModal
+          onClose={() => setShowTrailer(false)}
+          backdropClassName="bg-black/80 p-4"
+          ariaLabel="Trailer"
+        >
           <div className="relative w-[100%] sm:w-[80%] aspect-video bg-black">
             <button
               onClick={() => setShowTrailer(false)}
@@ -559,7 +504,7 @@ const DetailsPage = () => {
               allowFullScreen
             />
           </div>
-        </div>
+        </BaseModal>
       )}
 
       {/* review modal */}
@@ -573,7 +518,7 @@ const DetailsPage = () => {
           onSave={handleReviewSave}
           initialReview={userReview ?? undefined}
           initialRating={userMediaRating}
-          callbackFunc={fetchAvgRating}
+          callbackFunc={handleRatingSaved}
         />
       )}
 

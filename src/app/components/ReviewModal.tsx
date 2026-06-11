@@ -1,13 +1,13 @@
 // src/app/components/ReviewModal.tsx
 "use client";
 
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 
 import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
+import BaseModal from "./BaseModal";
 import Loader from "./icons/Loader";
 import MediaRating from "./MediaRating";
 import { reviewSchema, ReviewFormData } from "@/lib/validation/reviewSchema";
@@ -44,13 +44,6 @@ export default function ReviewModal({
 }: ReviewModalProps) {
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
-
   const {
     register,
     handleSubmit,
@@ -73,19 +66,9 @@ export default function ReviewModal({
     setSaving(false);
   }
 
-  function stopPropagation(e: React.MouseEvent) {
-    e.stopPropagation();
-  }
-
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4"
-      aria-modal="true"
-      role="dialog"
-      onClick={onClose}
-    >
+  return (
+    <BaseModal onClose={onClose} ariaLabel="Write a review">
       <div
-        onClick={stopPropagation}
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
         className="
           relative w-full max-w-2xl
@@ -189,7 +172,6 @@ export default function ReviewModal({
           </div>
         </form>
       </div>
-    </div>,
-    document.body
+    </BaseModal>
   );
 }

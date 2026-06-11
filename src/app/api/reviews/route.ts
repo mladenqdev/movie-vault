@@ -4,6 +4,14 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
+// never expose hashedPassword / resetToken through the user relation
+const safeUserSelect = {
+  id: true,
+  username: true,
+  email: true,
+  image: true,
+} as const;
+
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -47,7 +55,7 @@ export async function GET(request: Request) {
     const reviews = await prisma.mediaReview.findMany({
       where: whereClause,
       include: {
-        user: true,
+        user: { select: safeUserSelect },
         upvotes: true,
       },
       orderBy: { createdAt: "desc" },

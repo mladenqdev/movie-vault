@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
+import BaseModal from "./BaseModal";
 
 interface Message {
   role: "user" | "assistant";
@@ -85,14 +85,6 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // prevent background scrolling when modal is open
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, []);
-
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -101,8 +93,6 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     scrollToBottom();
     inputRef.current?.focus();
   }, [messages]);
-
-  const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,15 +128,15 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 overscroll-none"
-      onClick={onClose}
+  return (
+    <BaseModal
+      onClose={onClose}
+      backdropClassName="bg-black/70 overscroll-none"
+      ariaLabel="Movie assistant"
     >
       <div
         style={{ background: "linear-gradient(20deg, #111, #111 70%, #333)" }}
         className="relative w-full max-w-[90%] sm:max-w-3xl h-[450px] sm:h-[700px] text-white rounded-lg border border-gray-700 flex flex-col"
-        onClick={stopPropagation}
       >
         {/* Header */}
         <div className="px-4 py-2.5 border-b border-gray-700 flex items-center justify-between">
@@ -211,8 +201,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
           </div>
         </form>
       </div>
-    </div>,
-    document.body
+    </BaseModal>
   );
 };
 

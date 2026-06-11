@@ -44,14 +44,18 @@ export async function GET(request: Request) {
     const cachedItems = await prisma.cachedEnrichedMedia.findMany({
       where: { tmdbId: { in: tmdbIds } },
     });
-    const cacheMap = new Map(cachedItems.map((c) => [c.tmdbId, c]));
+    // tmdb ids are only unique per media type, so key by both
+    const cacheMap = new Map(
+      cachedItems.map((c) => [`${c.tmdbId}:${c.mediaType}`, c])
+    );
 
     // use cache where available, enrich uncached items in parallel
     const enrichedResults = await Promise.all(
       results.map((item) => {
-        const cached = cacheMap.get(item.id.toString());
+        const mediaType = item.media_type as "movie" | "tv";
+        const cached = cacheMap.get(`${item.id}:${mediaType}`);
         if (cached) return Promise.resolve({ ...item, ...cached });
-        return getEnrichedMediaData(item);
+        return getEnrichedMediaData(item, mediaType);
       })
     );
 

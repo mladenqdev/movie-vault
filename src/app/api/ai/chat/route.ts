@@ -1,8 +1,15 @@
 // app/api/ai/chat/route.ts
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { generateMovieResponse, ChatMessage } from "@/lib/groqClient";
 
 export async function POST(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const { messages } = body as { messages: ChatMessage[] };

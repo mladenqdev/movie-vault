@@ -4,6 +4,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, FormEvent, useRef } from "react";
 import Image from "next/image";
+import DOMPurify from "dompurify";
 
 import { useUser } from "@/contexts/UserContext";
 import { UserData } from "@/types/UserData";
@@ -680,7 +681,9 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
           <div className="bg-gray-700 p-3 rounded">
             <div
               className="text-gray-100 message-content"
-              dangerouslySetInnerHTML={{ __html: message.content }}
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(message.content),
+              }}
             />
           </div>
         </div>

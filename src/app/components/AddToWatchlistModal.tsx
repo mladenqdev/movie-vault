@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useState, FormEvent } from "react";
+import useSWR from "swr";
+import BaseModal from "@/app/components/BaseModal";
 import Loader from "@/app/components/icons/Loader";
 import { Watchlist } from "@/types/Watchlist";
 import { useNotification } from "@/contexts/NotificationContext";
@@ -46,8 +47,6 @@ export default function AddToWatchlistModal({
   ratings,
 }: AddToWatchlistModalProps) {
   const { showNotification } = useNotification();
-  const [loadingWatchlists, setLoadingWatchlists] = useState<boolean>(false);
-  const [userWatchlists, setUserWatchlists] = useState<Watchlist[]>([]);
   const [showCreateForm, setShowCreateForm] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>("");
   const [newDescription, setNewDescription] = useState<string>("");
@@ -56,35 +55,9 @@ export default function AddToWatchlistModal({
     null
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
-
-  // fetch user's watchlists when the modal opens.
-  useEffect(() => {
-    if (isOpen) {
-      async function fetchUserWatchlists() {
-        setLoadingWatchlists(true);
-        try {
-          const res = await fetch("/api/watchlists");
-          if (!res.ok) {
-            throw new Error("Failed to fetch watchlists");
-          }
-          const data: Watchlist[] = await res.json();
-          setUserWatchlists(data);
-        } catch (error) {
-          console.error(error);
-        } finally {
-          setLoadingWatchlists(false);
-        }
-      }
-      fetchUserWatchlists();
-    }
-  }, [isOpen]);
+  // fetch user's watchlists when the modal opens
+  const { data: userWatchlists = [], isLoading: loadingWatchlists } =
+    useSWR<Watchlist[]>(isOpen ? "/api/watchlists" : null);
 
   // function to add the current media to a watchlist
   async function handleAddToWatchlist(watchlistId: string) {
@@ -130,7 +103,7 @@ export default function AddToWatchlistModal({
   async function handleCreateWatchlist(e: FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) {
-      alert("Title is required");
+      showNotification({ message: "Title is required", type: "error" });
       return;
     }
     setCreating(true);
@@ -160,15 +133,11 @@ export default function AddToWatchlistModal({
 
   if (!isOpen) return null;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black bg-opacity-70 z-[60] flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+  return (
+    <BaseModal onClose={onClose} ariaLabel="Add to watchlist">
       <div
         style={{ background: "linear-gradient(20deg, #333, #333 50%, #eee)" }}
         className="relative w-full max-w-md p-6 rounded-lg shadow-lg max-h-[calc(100dvh-2rem)] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
@@ -329,7 +298,6 @@ export default function AddToWatchlistModal({
           </>
         )}
       </div>
-    </div>,
-    document.body
+    </BaseModal>
   );
 }

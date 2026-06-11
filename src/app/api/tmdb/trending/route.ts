@@ -33,14 +33,19 @@ export async function GET(request: Request) {
     }
 
     // filter results based on mediaType if specified
-    let results = data.results as MediaDetail[];
+    // (always drop "person" results from trending/all)
+    let results = (data.results as MediaDetail[]).filter(
+      (item) => item.media_type === "movie" || item.media_type === "tv"
+    );
     if (mediaType !== "all") {
       results = results.filter((item) => item.media_type === mediaType);
     }
 
     // enrich results with OMDB data and cache them
     const enrichedResults = await Promise.all(
-      results.map((item) => getEnrichedMediaData(item as MediaDetail))
+      results.map((item) =>
+        getEnrichedMediaData(item, item.media_type as "movie" | "tv")
+      )
     );
 
     return NextResponse.json({

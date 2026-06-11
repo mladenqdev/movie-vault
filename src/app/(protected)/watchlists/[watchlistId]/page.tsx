@@ -1,7 +1,8 @@
 "use client";
 
 // core
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import useSWR from "swr";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { useDebounce } from "use-debounce";
@@ -19,6 +20,7 @@ import { watchlistToMediaDetail } from "@/lib/helpers/typeConversion";
 import { isOlderThanXMonths } from "@/lib/helpers/dateUtils";
 
 // components
+import ConfirmDialog from "@/app/components/ConfirmDialog";
 import Loader from "@/app/components/icons/Loader";
 import SearchIcon from "@/app/components/icons/SearchIcon";
 import MediaCard from "@/app/components/MediaCard";
@@ -63,86 +65,53 @@ const SingleWatchlistPage = () => {
   const { showNotification } = useNotification();
   const { watchlistId } = useParams() as { watchlistId: string };
 
-  // watchlist state
-  const [watchlist, setWatchlist] = useState<Watchlist | null>(null);
-  const [loadingWatchlist, setLoadingWatchlist] = useState(true);
+  // watchlist data
+  const {
+    data: watchlistData,
+    isLoading: loadingWatchlist,
+    mutate: mutateWatchlist,
+  } = useSWR<{ data: Watchlist }>(
+    watchlistId ? `/api/watchlists/${watchlistId}` : null
+  );
+  const watchlist = watchlistData?.data ?? null;
 
   const isOwner = watchlist?.userId === user?.id;
 
   // search state
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
-  const [searchResults, setSearchResults] = useState<MediaDetail[]>([]);
   const [searchResultId, setSearchResultId] = useState<string | null>(null);
-  const [loadingSearch, setLoadingSearch] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<MediaDetail | null>(null);
+
+  const { data: searchData, isLoading: loadingSearch } = useSWR<{
+    results: MediaDetail[];
+  }>(
+    debouncedSearchTerm.trim()
+      ? `/api/tmdb/search?query=${encodeURIComponent(debouncedSearchTerm)}`
+      : null
+  );
+  const searchResults = searchData?.results ?? [];
 
   // ref for the search dropdown container (to detect outside clicks)
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // fetch watchlist on mount
-  const fetchWatchlistData = useCallback(async () => {
-    setLoadingWatchlist(true);
-    try {
-      const res = await fetch(`/api/watchlists/${watchlistId}`);
-      if (!res.ok) {
-        throw new Error("Failed to fetch watchlist");
-      }
-      const { data } = await res.json();
-      setWatchlist(data);
-      setLoadingWatchlist(false);
-
-      // refresh stale data truly in the background — don't block rendering
-      if (
-        isOlderThanXMonths(
-          data.lastUpdated ? new Date(data.lastUpdated) : null,
-          3
+  // refresh stale data truly in the background — don't block rendering
+  // (safe from loops: the refreshed data has a fresh lastUpdated)
+  useEffect(() => {
+    if (!watchlist) return;
+    if (
+      isOlderThanXMonths(
+        watchlist.lastUpdated ? new Date(watchlist.lastUpdated) : null,
+        3
+      )
+    ) {
+      refreshWatchlistItems(watchlist)
+        .then(({ data: updatedData }) =>
+          mutateWatchlist({ data: updatedData }, { revalidate: false })
         )
-      ) {
-        refreshWatchlistItems(data)
-          .then(({ data: updatedData }) => setWatchlist(updatedData))
-          .catch((err) => console.error("Background refresh failed:", err));
-      }
-    } catch (error) {
-      console.error("Error fetching watchlist:", error);
-      setLoadingWatchlist(false);
+        .catch((err) => console.error("Background refresh failed:", err));
     }
-  }, [watchlistId]);
-
-  useEffect(() => {
-    if (watchlistId) {
-      fetchWatchlistData();
-    }
-  }, [fetchWatchlistData, watchlistId]);
-
-  useEffect(() => {
-    const doSearch = async (query: string) => {
-      if (!query.trim()) {
-        setSearchResults([]);
-        return;
-      }
-      setLoadingSearch(true);
-      try {
-        const res = await fetch(
-          `/api/tmdb/search?query=${encodeURIComponent(query)}`
-        );
-        if (!res.ok) {
-          throw new Error("Failed to fetch search results");
-        }
-        const data = await res.json();
-        setSearchResults(data.results || []);
-      } catch (error) {
-        console.error("Search error:", error);
-      } finally {
-        setLoadingSearch(false);
-      }
-    };
-
-    if (debouncedSearchTerm) {
-      void doSearch(debouncedSearchTerm);
-    } else {
-      setSearchResults([]);
-    }
-  }, [debouncedSearchTerm]);
+  }, [watchlist, mutateWatchlist]);
 
   // hide dropdown when clicking outside
   useEffect(() => {
@@ -151,7 +120,6 @@ const SingleWatchlistPage = () => {
         dropdownRef.current &&
         !dropdownRef.current.contains(e.target as Node)
       ) {
-        setSearchResults([]);
         setSearchTerm("");
       }
     };
@@ -190,14 +158,21 @@ const SingleWatchlistPage = () => {
       if (!res.ok) {
         throw new Error("Failed to delete item");
       }
-      // remove from local state
-      setWatchlist((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          mediaItems: prev.mediaItems.filter((wm) => wm.id !== foundItem.id),
-        };
-      });
+      // remove from the cached watchlist without refetching
+      await mutateWatchlist(
+        (prev) =>
+          prev
+            ? {
+                data: {
+                  ...prev.data,
+                  mediaItems: prev.data.mediaItems.filter(
+                    (wm) => wm.id !== foundItem.id
+                  ),
+                },
+              }
+            : prev,
+        { revalidate: false }
+      );
       showNotification({
         message: "Media deleted successfully!",
         type: "success",
@@ -243,14 +218,22 @@ const SingleWatchlistPage = () => {
       }
       const newItem: WatchlistMedia = await res.json();
 
-      // instead of reloading the whole watchlist, update local state
-      setWatchlist((prev) =>
-        prev ? { ...prev, mediaItems: [...prev.mediaItems, newItem] } : prev
+      // instead of reloading the whole watchlist, update the cached data
+      await mutateWatchlist(
+        (prev) =>
+          prev
+            ? {
+                data: {
+                  ...prev.data,
+                  mediaItems: [...prev.data.mediaItems, newItem],
+                },
+              }
+            : prev,
+        { revalidate: false }
       );
 
       // clear search input and dropdown
       setSearchTerm("");
-      setSearchResults([]);
       showNotification({
         message: "Media successfully added to watchlist!",
         type: "success",
@@ -282,7 +265,7 @@ const SingleWatchlistPage = () => {
               key={item.id}
               result={converted}
               showDeleteButton={true}
-              onDelete={handleDelete}
+              onDelete={(toDelete) => setItemToDelete(toDelete)}
               isOwner={isOwner}
               searchResultId={searchResultId}
             />
@@ -390,6 +373,20 @@ const SingleWatchlistPage = () => {
         )}
 
         {renderWatchlistItems()}
+
+        {/* delete confirmation */}
+        {itemToDelete && (
+          <ConfirmDialog
+            message="This will remove the title from this watchlist."
+            confirmLabel="Remove"
+            loading={searchResultId === itemToDelete.tmdbId}
+            onConfirm={async () => {
+              await handleDelete(itemToDelete);
+              setItemToDelete(null);
+            }}
+            onCancel={() => setItemToDelete(null)}
+          />
+        )}
       </div>
     </div>
   );

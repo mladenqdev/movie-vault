@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import useSWR from "swr";
 import { MediaDetail } from "@/types/MediaDetail";
 import MediaCard from "@/app/components/MediaCard";
 import MediaCardSkeleton from "@/app/components/skeletons/MediaCardSkeleton";
@@ -6,77 +7,17 @@ import MediaCardSkeleton from "@/app/components/skeletons/MediaCardSkeleton";
 type MediaType = "movie" | "tv";
 type ContentType = "top-rated" | "trending";
 
-// create a type for our cached results
-type CachedResults = {
-  [K in MediaType]: {
-    [C in ContentType]: MediaDetail[];
-  };
-};
-
 export default function PopularMedia() {
   const [mediaType, setMediaType] = useState<MediaType>("movie");
   const [contentType, setContentType] = useState<ContentType>("trending");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // initialize cache with empty arrays for all combinations
-  const [cachedResults, setCachedResults] = useState<CachedResults>({
-    movie: {
-      "top-rated": [],
-      trending: [],
-    },
-    tv: {
-      "top-rated": [],
-      trending: [],
-    },
-  });
+  // SWR caches per key, so switching tabs back is instant
+  const { data, error, isLoading } = useSWR<{ results: MediaDetail[] }>(
+    `/api/tmdb/${contentType}?mediaType=${mediaType}`
+  );
 
-  useEffect(() => {
-    // check if we already have data for this combination
-    if (cachedResults[mediaType][contentType].length > 0) {
-      return; // use cached data
-    }
-
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const endpoint = `/api/tmdb/${contentType}?mediaType=${mediaType}`;
-
-        const res = await fetch(endpoint);
-        const data = await res.json();
-
-        if (!res.ok) {
-          console.error("PopularMedia: API error response:", data);
-          throw new Error(data.error || "Failed to fetch data");
-        }
-
-        if (!data.results || !Array.isArray(data.results)) {
-          console.error("PopularMedia: Invalid data format:", data);
-          throw new Error("Invalid data format received");
-        }
-
-        // update cache with new results
-        setCachedResults((prev) => ({
-          ...prev,
-          [mediaType]: {
-            ...prev[mediaType],
-            [contentType]: data.results,
-          },
-        }));
-      } catch (err) {
-        console.error("PopularMedia: Fetch error:", err);
-        setError(err instanceof Error ? err.message : "Failed to load content");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [mediaType, contentType, cachedResults]);
-
-  // get current results from cache
-  const currentResults = cachedResults[mediaType][contentType];
+  const loading = isLoading;
+  const currentResults = data?.results ?? [];
 
   return (
     <div
@@ -155,7 +96,7 @@ export default function PopularMedia() {
               ))}
             </div>
           ) : error ? (
-            <div className="text-red-500 text-center">{error}</div>
+            <div className="text-red-500 text-center">{error.message}</div>
           ) : currentResults.length === 0 ? (
             <div className="text-white text-center">No results found</div>
           ) : (

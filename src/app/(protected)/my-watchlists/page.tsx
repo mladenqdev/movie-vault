@@ -1,20 +1,30 @@
 "use client";
 
 // core
-import { useEffect, useState, FormEvent } from "react";
+import { useState, FormEvent } from "react";
+import useSWR from "swr";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 // types
 import { Watchlist } from "@/types/Watchlist";
 
+// contexts
+import { useNotification } from "@/contexts/NotificationContext";
+
 // components
+import BaseModal from "@/app/components/BaseModal";
+import ConfirmDialog from "@/app/components/ConfirmDialog";
 import Loader from "@/app/components/icons/Loader";
 import WatchlistCardSkeleton from "@/app/components/skeletons/WatchlistCardSkeleton";
 
 const MyWatchlistsPage = () => {
-  const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: watchlists = [],
+    isLoading: loading,
+    mutate: mutateWatchlists,
+  } = useSWR<Watchlist[]>("/api/watchlists");
+
   const [showModal, setShowModal] = useState(false);
 
   // form fields for new watchlist
@@ -24,23 +34,12 @@ const MyWatchlistsPage = () => {
   const [deletingWatchlistId, setDeletingWatchlistId] = useState<string | null>(
     null
   );
+  const [watchlistToDelete, setWatchlistToDelete] = useState<string | null>(
+    null
+  );
 
+  const { showNotification } = useNotification();
   const router = useRouter();
-
-  useEffect(() => {
-    const fetchWatchlists = async () => {
-      setLoading(true);
-      const res = await fetch("/api/watchlists");
-      if (res.ok) {
-        const data: Watchlist[] = await res.json();
-        setWatchlists(data);
-      } else {
-        console.error("Failed to fetch watchlists");
-      }
-      setLoading(false);
-    };
-    fetchWatchlists();
-  }, []);
 
   const handleOpenModal = () => {
     setShowModal(true);
@@ -56,7 +55,7 @@ const MyWatchlistsPage = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      alert("Title is required");
+      showNotification({ message: "Title is required", type: "error" });
       return;
     }
     setCreating(true);
@@ -71,11 +70,13 @@ const MyWatchlistsPage = () => {
         throw new Error("Failed to create watchlist");
       }
       const newWatchlist = await res.json();
-      // update local state: append the new watchlist to the existing array
+      // update the cached list: append the new watchlist to the existing array
       if (!("mediaItems" in newWatchlist)) {
         newWatchlist.mediaItems = [];
       }
-      setWatchlists((prev) => [...prev, newWatchlist]);
+      await mutateWatchlists((prev) => [...(prev ?? []), newWatchlist], {
+        revalidate: false,
+      });
 
       handleCloseModal();
       // navigate to the newly created watchlist
@@ -96,8 +97,11 @@ const MyWatchlistsPage = () => {
       if (!res.ok) {
         throw new Error("Failed to delete watchlist");
       }
-      // remove from local state
-      setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
+      // remove from the cached list without refetching
+      await mutateWatchlists(
+        (prev) => prev?.filter((w) => w.id !== watchlistId),
+        { revalidate: false }
+      );
     } catch (error) {
       console.error("Error deleting watchlist:", error);
     } finally {
@@ -237,7 +241,7 @@ const MyWatchlistsPage = () => {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDeleteWatchlist(watchlist.id);
+                    setWatchlistToDelete(watchlist.id);
                   }}
                   className="
                         absolute
@@ -273,16 +277,12 @@ const MyWatchlistsPage = () => {
 
         {/* create new watchlist modal */}
         {showModal && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4"
-            onClick={handleCloseModal}
-          >
+          <BaseModal onClose={handleCloseModal} ariaLabel="Create new watchlist">
             <div
               style={{
                 background: "linear-gradient(20deg, #333, #333 50%, #eee)",
               }}
               className="relative w-full max-w-md bg-gray-900 p-4 rounded shadow-lg"
-              onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={handleCloseModal}
@@ -340,7 +340,20 @@ const MyWatchlistsPage = () => {
                 </button>
               </form>
             </div>
-          </div>
+          </BaseModal>
+        )}
+
+        {/* delete confirmation */}
+        {watchlistToDelete && (
+          <ConfirmDialog
+            message="This will permanently delete the watchlist and all of its items."
+            loading={deletingWatchlistId === watchlistToDelete}
+            onConfirm={async () => {
+              await handleDeleteWatchlist(watchlistToDelete);
+              setWatchlistToDelete(null);
+            }}
+            onCancel={() => setWatchlistToDelete(null)}
+          />
         )}
       </div>
     </div>

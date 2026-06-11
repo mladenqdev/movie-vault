@@ -22,11 +22,14 @@ model User {
   reviews MediaReview[]
   discussionMessages DiscussionMessage[]
   upvotes Upvote[]
+  ratings MediaRating[]
+  watchlists Watchlist[]
 }
 
 model MediaRating {
   id        String   @id @default(uuid())
   userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   mediaType String // "movie" or "tv"
   tmdbId    String // the tmdb media id
   rating    Int
@@ -49,6 +52,7 @@ model MediaReview {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, mediaType, tmdbId], map: "unique_user_review")
+  @@index([mediaType, tmdbId])
 }
 
 model DiscussionMessage {
@@ -61,11 +65,14 @@ model DiscussionMessage {
   edited    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([mediaType, tmdbId])
 }
 
 model Watchlist {
   id          String            @id @default(uuid())
   userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   description String?
   createdAt   DateTime          @default(now())
@@ -74,6 +81,8 @@ model Watchlist {
 
   upvotes     Upvote[]         @relation("WatchlistUpvotes")
   mediaItems  WatchlistMedia[] @relation("WatchlistMedia")
+
+  @@index([userId])
 }
 
 model WatchlistMedia {
@@ -106,7 +115,8 @@ model Upvote {
 
 model CachedEnrichedMedia {
   id          String   @id @default(uuid())
-  tmdbId      String   @unique
+  tmdbId      String
+  mediaType   String // "movie" or "tv" — TMDB ids are only unique per type
   imdbId      String?
   
   // OMDB enriched fields
@@ -125,6 +135,6 @@ model CachedEnrichedMedia {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  @@index([tmdbId])
+  @@unique([tmdbId, mediaType])
 }
 

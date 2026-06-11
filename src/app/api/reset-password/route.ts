@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
+import { passwordRules } from "@/lib/validation/registerSchema";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,6 +10,16 @@ export async function POST(req: NextRequest) {
     if (!token || !password) {
       return NextResponse.json(
         { error: "Token and password are required" },
+        { status: 400 }
+      );
+    }
+
+    if (typeof password !== "string" || !passwordRules.test(password)) {
+      return NextResponse.json(
+        {
+          error:
+            "Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character",
+        },
         { status: 400 }
       );
     }

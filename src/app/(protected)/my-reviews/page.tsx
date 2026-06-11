@@ -3,6 +3,7 @@
 
 // core
 import { useEffect, useState } from "react";
+import useSWR from "swr";
 
 // types
 import { UserReview } from "@/types/UserReview";
@@ -12,6 +13,7 @@ import { MediaDetail } from "@/types/MediaDetail";
 import { useUser } from "@/contexts/UserContext";
 
 // components
+import ConfirmDialog from "@/app/components/ConfirmDialog";
 import ReviewMiniCard from "@/app/components/ReviewMiniCard";
 import ReviewModal from "@/app/components/ReviewModal";
 import ReviewsPageSkeleton from "@/app/components/skeletons/ReviewsPageSkeleton";
@@ -25,31 +27,22 @@ interface ReviewWithMedia {
 const MyReviewsPage = () => {
   const { user } = useUser();
 
-  const [reviews, setReviews] = useState<UserReview[]>([]);
+  const {
+    data: reviews = [],
+    isLoading: loading,
+    mutate: mutateReviews,
+  } = useSWR<UserReview[]>("/api/reviews");
+
   const [reviewsWithMedia, setReviewsWithMedia] = useState<ReviewWithMedia[]>(
     []
   );
   const [selectedReview, setSelectedReview] = useState<UserReview | null>(null);
   const [selectedMedia, setSelectedMedia] = useState<MediaDetail | null>(null);
   const [initialMediaFetch, setInitialMediaFetch] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [loadingReviewId, setLoadingReviewId] = useState<string | null>(null);
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState("");
-
-  const fetchUserReviews = async (shouldReload: boolean = false) => {
-    try {
-      if (shouldReload) setLoading(true);
-      const res = await fetch("/api/reviews");
-      if (!res.ok) throw new Error("Failed to fetch user reviews");
-      const data = await res.json();
-      setReviews(data);
-    } catch (error) {
-      console.error("Error fetching user reviews:", error);
-    } finally {
-      if (shouldReload) setLoading(false);
-    }
-  };
 
   // fetch the media detail for a single review
   const fetchMediaDetail = async (
@@ -65,10 +58,6 @@ const MyReviewsPage = () => {
       return null;
     }
   };
-
-  useEffect(() => {
-    fetchUserReviews(true);
-  }, []);
 
   // fetch media details for reviews
   useEffect(() => {
@@ -117,7 +106,7 @@ const MyReviewsPage = () => {
       if (!res.ok) throw new Error("Failed to save review");
 
       // refetch user reviews
-      await fetchUserReviews();
+      await mutateReviews();
       setSelectedReview(null);
       setSelectedMedia(null);
     } catch (error) {
@@ -134,8 +123,10 @@ const MyReviewsPage = () => {
       if (!res.ok) {
         throw new Error("Failed to delete review");
       }
-      // remove from local state
-      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      // remove from the cached list without refetching
+      await mutateReviews((prev) => prev?.filter((r) => r.id !== reviewId), {
+        revalidate: false,
+      });
     } catch (err) {
       console.error("Error deleting review:", err);
     } finally {
@@ -218,7 +209,7 @@ const MyReviewsPage = () => {
                     }}
                     showPoster={true}
                     showMovieInfo={true}
-                    onDelete={handleDeleteReview}
+                    onDelete={(reviewId) => setReviewToDelete(reviewId)}
                     isOwner={isOwner}
                     loadingReviewId={loadingReviewId}
                   />
@@ -248,7 +239,20 @@ const MyReviewsPage = () => {
               content: selectedReview.content ?? "",
             }}
             initialRating={selectedReview.rating}
-            callbackFunc={fetchUserReviews}
+            callbackFunc={() => mutateReviews()}
+          />
+        )}
+
+        {/* delete confirmation */}
+        {reviewToDelete && (
+          <ConfirmDialog
+            message="This will permanently delete your review."
+            loading={loadingReviewId === reviewToDelete}
+            onConfirm={async () => {
+              await handleDeleteReview(reviewToDelete);
+              setReviewToDelete(null);
+            }}
+            onCancel={() => setReviewToDelete(null)}
           />
         )}
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
 // core
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import useSWR from "swr";
 import { useRouter } from "next/navigation";
 
 // types
@@ -11,6 +12,7 @@ import { Watchlist } from "@/types/Watchlist";
 import { useUser } from "@/contexts/UserContext";
 
 // components
+import ConfirmDialog from "@/app/components/ConfirmDialog";
 import Loader from "@/app/components/icons/Loader";
 import WatchlistCardSkeleton from "@/app/components/skeletons/WatchlistCardSkeleton";
 
@@ -18,32 +20,19 @@ const AllWatchlistsPage = () => {
   const { user } = useUser();
   const router = useRouter();
 
-  const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: watchlists = [],
+    isLoading: loading,
+    mutate: mutateWatchlists,
+  } = useSWR<Watchlist[]>("/api/watchlists?all=true");
+
   const [upvotingWatchlistId, setUpvotingWatchlistId] = useState<string | null>(
     null
   );
+  const [watchlistToDelete, setWatchlistToDelete] = useState<string | null>(
+    null
+  );
   const [searchTerm, setSearchTerm] = useState("");
-
-  // 1) fetch all watchlists with flag ?all=true
-  useEffect(() => {
-    const fetchAllWatchlists = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/watchlists?all=true");
-        if (!res.ok) {
-          throw new Error("Failed to fetch all watchlists");
-        }
-        const data: Watchlist[] = await res.json();
-        setWatchlists(data);
-      } catch (error) {
-        console.error("Error fetching all watchlists:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAllWatchlists();
-  }, []);
 
   // 2) filter watchlists by searchTerm (title + description)
   const filteredWatchlists = watchlists.filter((wl) => {
@@ -60,8 +49,11 @@ const AllWatchlistsPage = () => {
       if (!res.ok) {
         throw new Error("Failed to delete watchlist");
       }
-      // remove from local state
-      setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
+      // remove from the cached list without refetching
+      await mutateWatchlists(
+        (prev) => prev?.filter((w) => w.id !== watchlistId),
+        { revalidate: false }
+      );
     } catch (error) {
       console.error("Error deleting watchlist:", error);
     }
@@ -84,24 +76,26 @@ const AllWatchlistsPage = () => {
         throw new Error("Failed to upvote watchlist");
       }
 
-      // update local state, each watchlist has an array `upvotes`
-      setWatchlists((prev) =>
-        prev.map((w) => {
-          if (w.id === watchlistId) {
-            // only update if current user hasn't upvoted yet.
-            if (!w.upvotes.some((upvote) => upvote.userId === user?.id)) {
-              return {
-                ...w,
-                // add a new temp upvote object for the current user.
-                upvotes: [
-                  ...w.upvotes,
-                  { id: "temp", userId: user?.id || "", watchlistId: w.id },
-                ],
-              };
+      // update the cached list, each watchlist has an array `upvotes`
+      await mutateWatchlists(
+        (prev) =>
+          prev?.map((w) => {
+            if (w.id === watchlistId) {
+              // only update if current user hasn't upvoted yet.
+              if (!w.upvotes.some((upvote) => upvote.userId === user?.id)) {
+                return {
+                  ...w,
+                  // add a new temp upvote object for the current user.
+                  upvotes: [
+                    ...w.upvotes,
+                    { id: "temp", userId: user?.id || "", watchlistId: w.id },
+                  ],
+                };
+              }
             }
-          }
-          return w;
-        })
+            return w;
+          }),
+        { revalidate: false }
       );
     } catch (error) {
       console.error("Error upvoting watchlist:", error);
@@ -219,7 +213,7 @@ const AllWatchlistsPage = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteWatchlist(watchlist.id);
+                        setWatchlistToDelete(watchlist.id);
                       }}
                       className="
                         absolute
@@ -287,6 +281,18 @@ const AllWatchlistsPage = () => {
               );
             })}
           </div>
+        )}
+
+        {/* delete confirmation */}
+        {watchlistToDelete && (
+          <ConfirmDialog
+            message="This will permanently delete the watchlist and all of its items."
+            onConfirm={async () => {
+              await handleDeleteWatchlist(watchlistToDelete);
+              setWatchlistToDelete(null);
+            }}
+            onCancel={() => setWatchlistToDelete(null)}
+          />
         )}
       </div>
     </div>
