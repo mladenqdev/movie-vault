@@ -1,3 +1,4 @@
+import type { CachedEnrichedMedia } from "@prisma/client";
 import { MediaDetail } from "@/types/MediaDetail";
 import { isOlderThanXMonths, isFresh } from "@/lib/helpers/dateUtils";
 import prisma from "@/lib/prisma";
@@ -78,19 +79,25 @@ const fetchTMDBExternalIds = async (
  *
  * @param tmdbData - The base media data from TMDB
  * @param mediaType - "movie" or "tv"; TMDB ids are only unique per type
+ * @param precachedData - pass a pre-fetched cache row (or null for a known miss)
+ *   to skip the per-item DB lookup; omit to look it up here
  * @returns Promise containing the enriched media data, or original TMDB data if enrichment fails
  */
 export const getEnrichedMediaData = async (
   tmdbData: MediaDetail,
-  mediaType: "movie" | "tv"
+  mediaType: "movie" | "tv",
+  precachedData?: CachedEnrichedMedia | null
 ) => {
   try {
     const tmdbId = tmdbData.id.toString();
 
-    // check cache
-    const cachedData = await prisma.cachedEnrichedMedia.findUnique({
-      where: { tmdbId_mediaType: { tmdbId, mediaType } },
-    });
+    // check cache (unless the caller already did a batch lookup)
+    const cachedData =
+      precachedData !== undefined
+        ? precachedData
+        : await prisma.cachedEnrichedMedia.findUnique({
+            where: { tmdbId_mediaType: { tmdbId, mediaType } },
+          });
 
     // determine if we need fresh data
     // fresh media (released < 1 month ago) is re-enriched at most once per day,
@@ -179,4 +186,35 @@ export const getEnrichedMediaData = async (
     // if anything fails, return original TMDB data
     return tmdbData;
   }
+};
+
+/**
+ * Enriches a list of TMDB items with a single batch cache lookup
+ * (one findMany instead of one findUnique per item).
+ *
+ * @param items - TMDB items to enrich
+ * @param mediaTypeOf - resolves the media type for each item
+ */
+export const getEnrichedMediaList = async (
+  items: MediaDetail[],
+  mediaTypeOf: (item: MediaDetail) => "movie" | "tv"
+) => {
+  const cachedRows = await prisma.cachedEnrichedMedia.findMany({
+    where: { tmdbId: { in: items.map((item) => item.id.toString()) } },
+  });
+  // tmdb ids are only unique per media type, so key by both
+  const cacheMap = new Map(
+    cachedRows.map((row) => [`${row.tmdbId}:${row.mediaType}`, row])
+  );
+
+  return Promise.all(
+    items.map((item) => {
+      const mediaType = mediaTypeOf(item);
+      return getEnrichedMediaData(
+        item,
+        mediaType,
+        cacheMap.get(`${item.id}:${mediaType}`) ?? null
+      );
+    })
+  );
 };

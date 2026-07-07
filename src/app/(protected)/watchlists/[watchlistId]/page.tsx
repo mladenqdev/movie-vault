@@ -57,6 +57,10 @@ const refreshWatchlistItems = async (watchlist: Watchlist) => {
     }),
   });
 
+  if (!response.ok) {
+    throw new Error("Failed to update watchlist items");
+  }
+
   return response.json();
 };
 
@@ -97,8 +101,9 @@ const SingleWatchlistPage = () => {
 
   // refresh stale data truly in the background — don't block rendering
   // (safe from loops: the refreshed data has a fresh lastUpdated)
+  // owner-only: the PUT is rejected with 403 for anyone else
   useEffect(() => {
-    if (!watchlist) return;
+    if (!watchlist || !isOwner) return;
     if (
       isOlderThanXMonths(
         watchlist.lastUpdated ? new Date(watchlist.lastUpdated) : null,
@@ -111,7 +116,7 @@ const SingleWatchlistPage = () => {
         )
         .catch((err) => console.error("Background refresh failed:", err));
     }
-  }, [watchlist, mutateWatchlist]);
+  }, [watchlist, isOwner, mutateWatchlist]);
 
   // hide dropdown when clicking outside
   useEffect(() => {

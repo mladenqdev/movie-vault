@@ -48,25 +48,26 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.username = user.username;
         token.image = user.image;
       }
+      // profile edits call useSession().update(...) with the new values,
+      // keeping the token in sync without a DB read on every request
+      if (trigger === "update" && session) {
+        if (session.username !== undefined) token.username = session.username;
+        if (session.image !== undefined) token.image = session.image;
+      }
       return token;
     },
     async session({ session, token }) {
+      // read everything from the JWT — no DB roundtrip per request
       if (token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-        });
-        if (dbUser) {
-          session.user.id = dbUser.id;
-          session.user.email = dbUser.email;
-          session.user.username = dbUser.username ?? undefined;
-          session.user.image = dbUser.image ?? undefined;
-        }
+        session.user.id = token.id as string;
+        session.user.username = (token.username as string) ?? undefined;
+        session.user.image = (token.image as string) ?? undefined;
       }
       return session;
     },

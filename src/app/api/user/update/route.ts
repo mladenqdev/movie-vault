@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     const updatedUser = await prisma.user.update({
       where: { id: session.user.id },
       data: updateData,
+      select: { id: true, email: true, username: true, image: true },
     });
 
     return NextResponse.json({ user: updatedUser });

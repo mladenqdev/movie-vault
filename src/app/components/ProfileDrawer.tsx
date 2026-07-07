@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ChangeEvent, useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -21,6 +22,7 @@ type ProfileFormInputs = yup.InferType<typeof profileSchema>;
 
 export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
   const { user, setUser } = useUser();
+  const { update: updateSession } = useSession();
   const { showNotification } = useNotification();
   const [updating, setUpdating] = useState(false);
 
@@ -29,6 +31,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     handleSubmit,
     watch,
     setValue,
+    reset,
     formState: { errors, isDirty },
   } = useForm<ProfileFormInputs>({
     resolver: yupResolver(profileSchema),
@@ -67,6 +70,18 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     if (res.ok) {
       const responseData = await res.json();
       setUser(responseData.user);
+      // sync the JWT so the new username/image survive session refreshes
+      await updateSession({
+        username: responseData.user?.username,
+        image: responseData.user?.image,
+      });
+      // re-baseline the form to the saved values, otherwise isDirty keeps
+      // comparing against the values from when the drawer was opened
+      reset({
+        profileUsername: responseData.user?.username ?? "",
+        profilePassword: "",
+        profileImage: responseData.user?.image ?? "",
+      });
       showNotification({
         message: "Profile updated successfully!",
         type: "success",

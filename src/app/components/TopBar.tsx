@@ -62,9 +62,6 @@ const TopBar = () => {
 
         {/* desktop nav */}
         <div className="hidden md:flex items-center space-x-4">
-          <button onClick={handleProfileClick} className="hover:text-gray-300">
-            Profile
-          </button>
           <Link href="/my-reviews" className="hover:text-gray-300">
             My Reviews
           </Link>
@@ -78,14 +75,22 @@ const TopBar = () => {
             role="separator"
           />
 
+          {/* avatar opens the profile drawer */}
           <div className="flex items-center space-x-2">
-            <Image
-              src={user?.image || "/images/default-profile-image.svg"}
-              alt="User avatar"
-              width={42}
-              height={42}
-              className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)]"
-            />
+            <button
+              onClick={handleProfileClick}
+              aria-label="Open profile settings"
+              title="Profile settings"
+              className="rounded-full"
+            >
+              <Image
+                src={user?.image || "/images/default-profile-image.svg"}
+                alt="User avatar"
+                width={42}
+                height={42}
+                className="rounded-full object-cover shadow-[0_4px_4px_rgba(255,255,255,0.2)] transition-shadow duration-300 hover:shadow-[0_4px_8px_rgba(255,255,255,0.45)]"
+              />
+            </button>
             <span className="whitespace-nowrap">
               Howdy, {user?.username ? user?.username : user?.email}
             </span>
@@ -156,7 +161,12 @@ const TopBar = () => {
         `}
       >
         <div className="flex flex-col items-center justify-start h-full space-y-4">
-          <div className="flex items-center justify-center space-x-2">
+          {/* avatar opens the profile drawer */}
+          <button
+            onClick={handleProfileClick}
+            aria-label="Open profile settings"
+            className="flex items-center justify-center space-x-2"
+          >
             <Image
               src={user?.image || "/images/default-profile-image.svg"}
               alt="User avatar"
@@ -167,21 +177,12 @@ const TopBar = () => {
             <span className="whitespace-nowrap text-lg">
               Howdy, {user?.username ? user?.username : user?.email}
             </span>
-          </div>
+          </button>
 
           {/* divider */}
           <div className="border-b border-gray-400 w-full" role="separator" />
 
           {/* menu items */}
-          <button
-            onClick={() => {
-              handleProfileClick();
-              handleMenuToggle();
-            }}
-            className="hover:text-gray-300"
-          >
-            Profile
-          </button>
           <Link
             href="/my-reviews"
             onClick={handleMenuToggle}

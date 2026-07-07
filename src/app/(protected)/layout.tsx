@@ -22,7 +22,9 @@ export default function ProtectedLayout({
     }
   }, [session, setUser]);
 
-  if (status === "loading") {
+  // full-screen loader only on the initial load — during background session
+  // refetches (e.g. update() after a profile edit) keep the app mounted
+  if (status === "loading" && !session) {
     return (
       <div
         className="absolute inset-0 bg-no-repeat bg-cover bg-center opacity-60"
