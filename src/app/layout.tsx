@@ -58,10 +58,20 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // PWA / installed-app appearance
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Movie Vault",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport = {
   viewportFit: "cover" as const,
+  themeColor: "#333333",
 };
 
 export default function RootLayout({
