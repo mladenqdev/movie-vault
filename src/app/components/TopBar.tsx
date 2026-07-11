@@ -68,6 +68,9 @@ const TopBar = () => {
           <Link href="/my-watchlists" className="hover:text-gray-300">
             My Watchlists
           </Link>
+          <Link href="/watchrooms" className="hover:text-gray-300">
+            My Watchrooms
+          </Link>
 
           {/* divider */}
           <div
@@ -196,6 +199,13 @@ const TopBar = () => {
             className="hover:text-gray-300"
           >
             My Watchlists
+          </Link>
+          <Link
+            href="/watchrooms"
+            onClick={handleMenuToggle}
+            className="hover:text-gray-300"
+          >
+            My Watchrooms
           </Link>
 
           {/* divider */}

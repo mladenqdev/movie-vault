@@ -24,6 +24,9 @@ model User {
   upvotes Upvote[]
   ratings MediaRating[]
   watchlists Watchlist[]
+  watchroomsCreated Watchroom[] @relation("WatchroomCreator")
+  watchroomMemberships WatchroomMember[]
+  watchroomMessages WatchroomMessage[]
 }
 
 model MediaRating {
@@ -111,6 +114,56 @@ model Upvote {
 
   @@unique([userId, watchlistId])
   @@unique([userId, reviewId])
+}
+
+model Watchroom {
+  id        String @id @default(uuid())
+  creatorId String
+  creator   User   @relation("WatchroomCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  title     String
+
+  // currently playing media (null = nothing playing)
+  currentTmdbId     String?
+  currentMediaType  String?
+  currentImdbId     String?
+  currentTitle      String?
+  currentPosterPath String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  WatchroomMember[]
+  messages WatchroomMessage[]
+
+  @@index([creatorId])
+}
+
+model WatchroomMember {
+  id          String    @id @default(uuid())
+  watchroomId String
+  watchroom   Watchroom @relation(fields: [watchroomId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([watchroomId, userId])
+  @@index([userId])
+}
+
+model WatchroomMessage {
+  id          String    @id @default(uuid())
+  watchroomId String
+  watchroom   Watchroom @relation(fields: [watchroomId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // thread key: which movie/show the chat belongs to (null = lobby, no movie playing).
+  // same room + same movie => the old thread is restored on replay
+  mediaType   String?
+  tmdbId      String?
+  content     String
+  createdAt   DateTime  @default(now())
+
+  @@index([watchroomId, mediaType, tmdbId, createdAt])
 }
 
 model CachedEnrichedMedia {

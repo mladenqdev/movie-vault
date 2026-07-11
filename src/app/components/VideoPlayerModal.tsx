@@ -1,6 +1,7 @@
 "use client";
 
 import BaseModal from "./BaseModal";
+import VidsrcPlayer from "./VidsrcPlayer";
 
 interface VideoPlayerModalProps {
   isOpen: boolean;
@@ -16,14 +17,6 @@ const VideoPlayerModal = ({
   imdbId,
 }: VideoPlayerModalProps) => {
   if (!isOpen) return null;
-
-  const baseUrl = "https://vidsrc-embed.ru/embed";
-  // was using proxy https://movie-vault-proxy.mldnq.com/embed, to reduce amount of ads, expires on 22.03.2026
-  // but now it seems the regular url is working fine ads-wise
-
-  const videoUrl = `${baseUrl}/${
-    mediaType === "movie" ? "movie" : "tv"
-  }/${imdbId}`;
 
   return (
     <BaseModal
@@ -41,14 +34,7 @@ const VideoPlayerModal = ({
           &times;
         </button>
 
-        <iframe
-          className="w-full h-full"
-          src={videoUrl}
-          title="Video player"
-          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          // referrerPolicy="origin"
-        />
+        <VidsrcPlayer mediaType={mediaType} imdbId={imdbId} />
       </div>
     </BaseModal>
   );
