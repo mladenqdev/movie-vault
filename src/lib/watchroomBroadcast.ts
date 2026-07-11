@@ -13,6 +13,9 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 export const watchroomTopic = (watchroomId: string) =>
   `watchroom:${watchroomId}`;
 
+/** per-user channel for notifications and other direct pushes */
+export const userTopic = (userId: string) => `user:${userId}`;
+
 export type WatchroomEvent =
   | "room:update"
   | "room:deleted"
@@ -20,9 +23,10 @@ export type WatchroomEvent =
   | "member:added"
   | "member:removed";
 
-export async function broadcastToWatchroom(
-  watchroomId: string,
-  event: WatchroomEvent,
+/** low-level: fire a broadcast event on an arbitrary topic (server -> clients) */
+export async function broadcastToTopic(
+  topic: string,
+  event: string,
   payload: Record<string, unknown>
 ) {
   try {
@@ -34,20 +38,13 @@ export async function broadcastToWatchroom(
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
       body: JSON.stringify({
-        messages: [
-          {
-            topic: watchroomTopic(watchroomId),
-            event,
-            payload,
-            private: false,
-          },
-        ],
+        messages: [{ topic, event, payload, private: false }],
       }),
     });
 
     if (!res.ok) {
       console.error(
-        `Watchroom broadcast failed (${event}):`,
+        `Broadcast failed (${topic}/${event}):`,
         res.status,
         await res.text()
       );
@@ -55,6 +52,14 @@ export async function broadcastToWatchroom(
   } catch (error) {
     // a failed broadcast should never fail the API request itself —
     // clients recover the state on their next page load
-    console.error(`Watchroom broadcast error (${event}):`, error);
+    console.error(`Broadcast error (${topic}/${event}):`, error);
   }
+}
+
+export function broadcastToWatchroom(
+  watchroomId: string,
+  event: WatchroomEvent,
+  payload: Record<string, unknown>
+) {
+  return broadcastToTopic(watchroomTopic(watchroomId), event, payload);
 }

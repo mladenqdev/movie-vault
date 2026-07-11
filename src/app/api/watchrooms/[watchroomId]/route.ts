@@ -120,6 +120,11 @@ export async function PATCH(request: Request, context: unknown) {
       );
     }
 
+    const toEpisode = (v: unknown) => {
+      const n = Number(v);
+      return Number.isInteger(n) && n >= 1 ? n : null;
+    };
+
     let currentMedia;
     if (body.clear) {
       currentMedia = {
@@ -128,6 +133,32 @@ export async function PATCH(request: Request, context: unknown) {
         currentImdbId: null,
         currentTitle: null,
         currentPosterPath: null,
+        currentSeason: null,
+        currentEpisode: null,
+      };
+    } else if (body.episodeOnly) {
+      // host changed the season/episode of the show already playing —
+      // keep the media (and its chat thread), just move the pointer
+      const current = await prisma.watchroom.findUnique({
+        where: { id: watchroomId },
+        select: {
+          currentTmdbId: true,
+          currentMediaType: true,
+          currentImdbId: true,
+          currentTitle: true,
+          currentPosterPath: true,
+        },
+      });
+      if (!current?.currentTmdbId) {
+        return NextResponse.json(
+          { error: "Nothing is playing" },
+          { status: 400 }
+        );
+      }
+      currentMedia = {
+        ...current,
+        currentSeason: toEpisode(body.season),
+        currentEpisode: toEpisode(body.episode),
       };
     } else {
       const { tmdbId, mediaType, title, posterPath } = body;
@@ -137,12 +168,16 @@ export async function PATCH(request: Request, context: unknown) {
           { status: 400 }
         );
       }
+      const isTv = mediaType !== "movie";
       currentMedia = {
         currentTmdbId: String(tmdbId),
         currentMediaType: mediaType,
         currentImdbId: await resolveImdbId(String(tmdbId), mediaType),
         currentTitle: title,
         currentPosterPath: posterPath || null,
+        // TV starts at S1E1 unless the client specifies otherwise
+        currentSeason: isTv ? toEpisode(body.season) || 1 : null,
+        currentEpisode: isTv ? toEpisode(body.episode) || 1 : null,
       };
     }
 

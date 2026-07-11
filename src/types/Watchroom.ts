@@ -9,6 +9,7 @@ export interface WatchroomMember {
   watchroomId: string;
   userId: string;
   user: WatchroomUser;
+  accepted: boolean;
   createdAt: string;
 }
 
@@ -34,6 +35,8 @@ export interface Watchroom {
   currentImdbId?: string | null;
   currentTitle?: string | null;
   currentPosterPath?: string | null;
+  currentSeason?: number | null;
+  currentEpisode?: number | null;
   createdAt: string;
   updatedAt: string;
   members: WatchroomMember[];
@@ -53,4 +56,6 @@ export type WatchroomCurrentMedia = Pick<
   | "currentImdbId"
   | "currentTitle"
   | "currentPosterPath"
+  | "currentSeason"
+  | "currentEpisode"
 >;

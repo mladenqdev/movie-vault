@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useUser } from "@/contexts/UserContext";
 import ProfileDrawer from "./ProfileDrawer";
 import MovieAssistantModal from "./MovieAssistantModal";
+import NotificationBell from "./NotificationBell";
 
 const TopBar = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -72,6 +73,8 @@ const TopBar = () => {
             My Watchrooms
           </Link>
 
+          <NotificationBell />
+
           {/* divider */}
           <div
             className="border-l border-gray-400 h-8 mx-2 my-auto"
@@ -117,10 +120,12 @@ const TopBar = () => {
           </button>
         </div>
 
-        {/* hamburger menu (mobile only) */}
-        <button
-          onClick={handleMenuToggle}
-          className="md:hidden flex flex-col items-center justify-center w-8 h-8 relative"
+        {/* notifications + hamburger menu (mobile only) */}
+        <div className="md:hidden flex items-center gap-4">
+          <NotificationBell />
+          <button
+            onClick={handleMenuToggle}
+            className="flex flex-col items-center justify-center w-8 h-8 relative"
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation-menu"
@@ -144,7 +149,8 @@ const TopBar = () => {
               ${menuOpen ? "-rotate-45 top-3" : "top-4"}
             `}
           />
-        </button>
+          </button>
+        </div>
       </nav>
 
       {/* mobile slide-out menu */}

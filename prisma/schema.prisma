@@ -27,6 +27,21 @@ model User {
   watchroomsCreated Watchroom[] @relation("WatchroomCreator")
   watchroomMemberships WatchroomMember[]
   watchroomMessages WatchroomMessage[]
+  notifications Notification[]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String // recipient
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // e.g. "watchroom_invite"
+  message   String
+  link      String? // where clicking the notification navigates
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
 }
 
 model MediaRating {
@@ -128,6 +143,8 @@ model Watchroom {
   currentImdbId     String?
   currentTitle      String?
   currentPosterPath String?
+  currentSeason     Int?
+  currentEpisode    Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -144,6 +161,8 @@ model WatchroomMember {
   watchroom   Watchroom @relation(fields: [watchroomId], references: [id], onDelete: Cascade)
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // false = invited but hasn't joined yet (consent step); creator is always true
+  accepted    Boolean   @default(false)
   createdAt   DateTime  @default(now())
 
   @@unique([watchroomId, userId])

@@ -100,6 +100,11 @@ export interface MediaDetail {
   last_air_date?: string;
   number_of_episodes?: number;
   number_of_seasons?: number;
+  seasons?: Array<{
+    season_number: number;
+    episode_count: number;
+    name?: string;
+  }>;
   in_production?: boolean;
   created_by?: Array<{
     id: number;

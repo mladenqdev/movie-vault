@@ -544,6 +544,7 @@ const DetailsPage = () => {
           onClose={() => setShowVideoPlayer(false)}
           mediaType={media}
           imdbId={data.external_ids.imdb_id}
+          seasons={data.seasons}
         />
       )}
 

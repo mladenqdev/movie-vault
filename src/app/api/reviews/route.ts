@@ -23,6 +23,16 @@ export async function GET(request: Request) {
   const tmdbId = searchParams.get("tmdbId");
   const user = searchParams.get("user");
 
+  // opt-in pagination: when ?page is present, return a paginated object;
+  // otherwise keep the legacy array response for existing callers
+  const pageParam = searchParams.get("page");
+  const isPaginated = pageParam !== null;
+  const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+  const pageSize = Math.min(
+    50,
+    Math.max(1, parseInt(searchParams.get("pageSize") || "10", 10) || 10)
+  );
+
   try {
     let whereClause = {};
 
@@ -51,6 +61,14 @@ export async function GET(request: Request) {
       );
     }
 
+    const isSingleUserReview = Boolean(mediaType && tmdbId && user === "true");
+
+    // total only needed for paginated list responses
+    const totalCount =
+      isPaginated && !isSingleUserReview
+        ? await prisma.mediaReview.count({ where: whereClause })
+        : 0;
+
     // fetch reviews with the constructed where clause
     const reviews = await prisma.mediaReview.findMany({
       where: whereClause,
@@ -59,38 +77,51 @@ export async function GET(request: Request) {
         upvotes: true,
       },
       orderBy: { createdAt: "desc" },
+      ...(isPaginated && !isSingleUserReview
+        ? { skip: (page - 1) * pageSize, take: pageSize }
+        : {}),
     });
 
-    // add ratings to the reviews
-    const reviewsWithRatings = await Promise.all(
-      reviews.map(
-        async (review: {
-          userId: string;
-          mediaType: string;
-          tmdbId: string;
-          user: { id: string; email: string | null; username: string | null };
-        }) => {
-          const ratingRecord = await prisma.mediaRating.findUnique({
-            where: {
-              userId_mediaType_tmdbId: {
-                userId: review.userId,
-                mediaType: review.mediaType,
-                tmdbId: review.tmdbId,
-              },
-            },
-          });
-
-          return {
-            ...review,
-            rating: ratingRecord?.rating ?? null,
-          };
-        }
-      )
+    // add ratings in a single batched query (no N+1 findUnique per review)
+    const ratingRecords = reviews.length
+      ? await prisma.mediaRating.findMany({
+          where: {
+            OR: reviews.map((r) => ({
+              userId: r.userId,
+              mediaType: r.mediaType,
+              tmdbId: r.tmdbId,
+            })),
+          },
+        })
+      : [];
+    const ratingMap = new Map(
+      ratingRecords.map((r) => [
+        `${r.userId}:${r.mediaType}:${r.tmdbId}`,
+        r.rating,
+      ])
     );
 
+    const reviewsWithRatings = reviews.map((review) => ({
+      ...review,
+      rating:
+        ratingMap.get(
+          `${review.userId}:${review.mediaType}:${review.tmdbId}`
+        ) ?? null,
+    }));
+
     // if requesting a single user review, return the first item or null
-    if (mediaType && tmdbId && user === "true") {
+    if (isSingleUserReview) {
       return NextResponse.json(reviewsWithRatings[0] || null);
+    }
+
+    if (isPaginated) {
+      return NextResponse.json({
+        reviews: reviewsWithRatings,
+        totalCount,
+        page,
+        pageSize,
+        hasMore: page * pageSize < totalCount,
+      });
     }
 
     return NextResponse.json(reviewsWithRatings);

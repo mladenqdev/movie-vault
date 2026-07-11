@@ -3,7 +3,7 @@ import Groq from "groq-sdk";
 /**
  * Groq AI Client for Movie Assistant
  *
- * Uses Llama 3.1 70B for high-quality, fast movie recommendations and discussions.
+ * Uses Llama 3.3 70B for high-quality, fast movie recommendations and discussions.
  * The API key is kept server-side for security.
  */
 
@@ -78,6 +78,36 @@ export async function generateMovieResponse(
   } catch (error) {
     console.error("Groq API error:", error);
     throw error;
+  }
+}
+
+/**
+ * Streaming variant — yields content chunks as they arrive so the UI can
+ * render the response token-by-token instead of waiting for the full reply.
+ */
+export async function* streamMovieResponse(
+  messages: ChatMessage[]
+): AsyncGenerator<string> {
+  const chatMessages: Groq.Chat.ChatCompletionMessageParam[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...messages.map((msg) => ({
+      role: msg.role as "user" | "assistant",
+      content: msg.content,
+    })),
+  ];
+
+  const stream = await getGroqClient().chat.completions.create({
+    model: "llama-3.3-70b-versatile",
+    messages: chatMessages,
+    temperature: 0.7,
+    max_tokens: 500,
+    top_p: 0.9,
+    stream: true,
+  });
+
+  for await (const chunk of stream) {
+    const content = chunk.choices[0]?.delta?.content;
+    if (content) yield content;
   }
 }
 

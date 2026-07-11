@@ -126,6 +126,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
             src={posterUrl}
             alt={title}
             fill
+            sizes="80px"
             className="object-cover rounded"
           />
         </div>
@@ -153,6 +154,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
                     src="/images/imdb-logo.png"
                     alt="IMDb"
                     fill
+                    sizes="20px"
                     className="object-contain"
                   />
                 </div>
@@ -166,6 +168,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
                     src="/images/metacritic-logo.png"
                     alt="Metacritic"
                     fill
+                    sizes="20px"
                     className="object-contain"
                   />
                 </div>
@@ -179,6 +182,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
                     src="/images/tmdb-logo.png"
                     alt="TMDB"
                     fill
+                    sizes="20px"
                     className="object-contain"
                   />
                 </div>
@@ -192,6 +196,7 @@ const MediaCard: React.FC<MediaCardProps> = ({
                     src="/images/rotten-logo.png"
                     alt="Rotten Tomatoes"
                     fill
+                    sizes="20px"
                     className="object-contain"
                   />
                 </div>

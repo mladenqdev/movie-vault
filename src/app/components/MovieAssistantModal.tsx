@@ -12,23 +12,6 @@ interface MovieAssistantModalProps {
   onClose: () => void;
 }
 
-// Call the server-side AI API
-async function generateMovieResponse(messages: Message[]): Promise<string> {
-  const response = await fetch("/api/ai/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || "Failed to get response");
-  }
-
-  const data = await response.json();
-  return data.response;
-}
-
 // helper function to format message content with proper line breaks
 const formatMessageContent = (content: string) => {
   // pplit content into lines and remove empty lines
@@ -100,19 +83,41 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
 
     const userMessage = input.trim();
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
+    const outgoing: Message[] = [
+      ...messages,
+      { role: "user", content: userMessage },
+    ];
+    setMessages(outgoing);
     setIsLoading(true);
 
     try {
-      const response = await generateMovieResponse([
-        ...messages,
-        { role: "user", content: userMessage },
-      ]);
-      if (response) {
-        setMessages((prev) => [
-          ...prev,
-          { role: "assistant", content: response },
-        ]);
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: outgoing }),
+      });
+
+      if (!response.ok || !response.body) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || "Failed to get response");
+      }
+
+      // append an empty assistant message, then stream tokens into it
+      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += decoder.decode(value, { stream: true });
+        setMessages((prev) => {
+          const copy = [...prev];
+          copy[copy.length - 1] = { role: "assistant", content: acc };
+          return copy;
+        });
       }
     } catch (error) {
       console.error("Failed to get response:", error);
@@ -169,7 +174,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
               </div>
             </div>
           ))}
-          {isLoading && (
+          {isLoading && messages[messages.length - 1]?.role === "user" && (
             <div className="flex justify-start">
               <div className="bg-neutral-900 text-white max-w-[80%] rounded-lg px-3 py-1 text-sm">
                 Thinking...

@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { broadcastToWatchroom } from "@/lib/watchroomBroadcast";
+import { createNotification } from "@/lib/notifications";
 
 const userSelect = { id: true, username: true, image: true };
 
@@ -25,7 +26,7 @@ export async function POST(request: Request, context: unknown) {
   try {
     const watchroom = await prisma.watchroom.findUnique({
       where: { id: watchroomId },
-      select: { creatorId: true },
+      select: { creatorId: true, title: true },
     });
     if (!watchroom) {
       return NextResponse.json(
@@ -46,6 +47,15 @@ export async function POST(request: Request, context: unknown) {
     });
 
     await broadcastToWatchroom(watchroomId, "member:added", { member });
+
+    // notify the invited user (best-effort — never block the response)
+    const host = session.user.username || "Someone";
+    await createNotification({
+      userId,
+      type: "watchroom_invite",
+      message: `${host} added you to the watchroom "${watchroom.title}"`,
+      link: `/watchrooms/${watchroomId}`,
+    }).catch((err) => console.error("Notification create failed:", err));
 
     return NextResponse.json(member);
   } catch (error) {

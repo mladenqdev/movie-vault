@@ -155,7 +155,18 @@ const ReviewMiniCard = ({
           </p>
         ) : (
           <p className="mt-1 text-sm text-gray-400">
-            By {review.user?.username || review.user?.email || "Unknown"}
+            By{" "}
+            {review.user?.id ? (
+              <Link
+                href={`/user/${review.user.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="hover:text-white hover:underline"
+              >
+                {review.user?.username || review.user?.email || "Unknown"}
+              </Link>
+            ) : (
+              review.user?.username || review.user?.email || "Unknown"
+            )}
           </p>
         )}
       </div>

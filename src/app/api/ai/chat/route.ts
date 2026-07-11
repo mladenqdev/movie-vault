@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { generateMovieResponse, ChatMessage } from "@/lib/groqClient";
+import { streamMovieResponse, ChatMessage } from "@/lib/groqClient";
 import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
@@ -38,9 +38,40 @@ export async function POST(request: Request) {
       );
     }
 
-    const response = await generateMovieResponse(validMessages);
+    if (!process.env.GROQ_API_KEY) {
+      return NextResponse.json(
+        { error: "AI service configuration error" },
+        { status: 500 }
+      );
+    }
 
-    return NextResponse.json({ response });
+    // stream the reply so the client can render it token-by-token
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const token of streamMovieResponse(validMessages)) {
+            controller.enqueue(encoder.encode(token));
+          }
+        } catch (error) {
+          console.error("AI stream error:", error);
+          controller.enqueue(
+            encoder.encode(
+              "\n\nSorry, I ran into a problem generating a response."
+            )
+          );
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+      },
+    });
   } catch (error) {
     console.error("AI Chat API error:", error);
     

@@ -1,10 +1,11 @@
 "use client";
 
 // core
-import { useEffect, useState, useRef, FormEvent } from "react";
+import { useEffect, useState, useRef, useMemo, FormEvent } from "react";
 import useSWR from "swr";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { useDebounce } from "use-debounce";
 
 // types
@@ -22,6 +23,7 @@ import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 // lib
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { formatDate } from "@/lib/helpers/formatting";
 
@@ -62,6 +64,14 @@ const WatchroomPage = () => {
   // presence
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
 
+  // typing indicator
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
+  const typingTimeoutsRef = useRef<Record<string, ReturnType<typeof setTimeout>>>(
+    {}
+  );
+  const lastTypingSentRef = useRef(0);
+
   // creator: movie search
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
@@ -79,6 +89,21 @@ const WatchroomPage = () => {
   }, [room?.currentTmdbId]);
 
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // seasons for the TV show currently playing (creator only — drives the
+  // season/episode selector). members just follow the room's season/episode.
+  const { data: tvDetail } = useSWR<MediaDetail>(
+    isCreator && room?.currentMediaType === "tv" && room?.currentTmdbId
+      ? `/api/media/tv/${room.currentTmdbId}`
+      : null
+  );
+  const tvSeasons = useMemo(
+    () =>
+      (tvDetail?.seasons || [])
+        .filter((s) => s.season_number >= 1 && s.episode_count > 0)
+        .sort((a, b) => a.season_number - b.season_number),
+    [tvDetail]
+  );
 
   const { data: searchData, isLoading: loadingSearch } = useSWR<{
     results: MediaDetail[];
@@ -129,10 +154,8 @@ const WatchroomPage = () => {
 
     const channel = supabase.channel(`watchroom:${watchroomId}`, {
       config: {
-        // newer Realtime servers keep presence off unless the join asks for
-        // it; the installed realtime-js predates the flag (missing from its
-        // type), but forwards it to the server just fine
-        presence: { key: user.id, enabled: true } as { key: string },
+        // newer Realtime servers keep presence off unless the join opts in
+        presence: { key: user.id, enabled: true },
       },
     });
 
@@ -160,11 +183,22 @@ const WatchroomPage = () => {
       })
       .on("broadcast", { event: "member:added" }, ({ payload }) => {
         const member = payload.member as WatchroomMember;
+        // upsert: fired both on invite and on accept, so replace if present
         mutateRoom(
-          (prev) =>
-            prev && !prev.members.some((m) => m.userId === member.userId)
-              ? { ...prev, members: [...prev.members, member] }
-              : prev,
+          (prev) => {
+            if (!prev) return prev;
+            const exists = prev.members.some(
+              (m) => m.userId === member.userId
+            );
+            return {
+              ...prev,
+              members: exists
+                ? prev.members.map((m) =>
+                    m.userId === member.userId ? member : m
+                  )
+                : [...prev.members, member],
+            };
+          },
           { revalidate: false }
         );
       })
@@ -190,17 +224,49 @@ const WatchroomPage = () => {
       .on("broadcast", { event: "room:deleted" }, () => {
         router.push("/watchrooms");
       })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        const { userId: typerId, name } = payload as {
+          userId: string;
+          name: string;
+        };
+        if (typerId === user.id) return;
+        setTypingUsers((prev) => ({ ...prev, [typerId]: name }));
+        clearTimeout(typingTimeoutsRef.current[typerId]);
+        typingTimeoutsRef.current[typerId] = setTimeout(() => {
+          setTypingUsers((prev) => {
+            const copy = { ...prev };
+            delete copy[typerId];
+            return copy;
+          });
+        }, 3000);
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
+          channelRef.current = channel;
           channel.track({ username: user.username, image: user.image });
         }
       });
 
+    const timeouts = typingTimeoutsRef.current;
     return () => {
+      Object.values(timeouts).forEach(clearTimeout);
+      channelRef.current = null;
       supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchroomId, user?.id]);
+
+  // broadcast a throttled "typing" ping to the room
+  const sendTyping = () => {
+    const now = Date.now();
+    if (now - lastTypingSentRef.current < 1500) return;
+    lastTypingSentRef.current = now;
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { userId: user?.id, name: user?.username || "Someone" },
+    });
+  };
 
   // creator picks a movie from the dropdown -> plays for everyone
   const handleSelectMedia = async (item: MediaDetail) => {
@@ -261,6 +327,67 @@ const WatchroomPage = () => {
     } catch (error) {
       console.error("Error stopping the movie:", error);
       showNotification({ message: "Failed to stop the movie", type: "error" });
+    }
+  };
+
+  // creator moves the room to a different season/episode of the same show;
+  // the broadcast switches every member's player to it
+  const handleChangeEpisode = async (season: number, episode: number) => {
+    try {
+      const res = await fetch(`/api/watchrooms/${watchroomId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ episodeOnly: true, season, episode }),
+      });
+      if (!res.ok) throw new Error("Failed to change episode");
+      const updated = await res.json();
+      mutateRoom((prev) => (prev ? { ...prev, ...updated } : prev), {
+        revalidate: false,
+      });
+    } catch (error) {
+      console.error("Error changing episode:", error);
+      showNotification({ message: "Failed to change episode", type: "error" });
+    }
+  };
+
+  // invited member accepts and joins the room
+  const handleAcceptInvite = async () => {
+    try {
+      const res = await fetch(
+        `/api/watchrooms/${watchroomId}/members/${user?.id}`,
+        { method: "PATCH" }
+      );
+      if (!res.ok) throw new Error("Failed to join");
+      mutateRoom(
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.userId === user?.id ? { ...m, accepted: true } : m
+                ),
+              }
+            : prev,
+        { revalidate: false }
+      );
+    } catch (error) {
+      console.error("Error joining room:", error);
+      showNotification({ message: "Failed to join the room", type: "error" });
+    }
+  };
+
+  // invited member declines — leaves the room
+  const handleDeclineInvite = async () => {
+    try {
+      const res = await fetch(
+        `/api/watchrooms/${watchroomId}/members/${user?.id}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) throw new Error("Failed to decline");
+      router.push("/watchrooms");
+    } catch (error) {
+      console.error("Error declining invite:", error);
+      showNotification({ message: "Failed to decline", type: "error" });
     }
   };
 
@@ -443,6 +570,35 @@ const WatchroomPage = () => {
           </button>
         </div>
 
+        {/* pending-invite banner (member added but hasn't joined yet) */}
+        {!isCreator &&
+          room.members.some(
+            (m) => m.userId === user?.id && !m.accepted
+          ) && (
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-gray-600 bg-gray-800/70 p-4">
+              <p className="text-sm text-gray-200">
+                <span className="font-semibold">
+                  {room.creator?.username || "The host"}
+                </span>{" "}
+                invited you to this watchroom.
+              </p>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleAcceptInvite}
+                  className="bg-gray-200 text-black rounded-full px-4 py-1.5 text-sm hover:bg-[#444] hover:text-white transition-colors"
+                >
+                  Join room
+                </button>
+                <button
+                  onClick={handleDeclineInvite}
+                  className="text-sm text-gray-300 hover:text-white hover:underline"
+                >
+                  Decline
+                </button>
+              </div>
+            </div>
+          )}
+
         {/* creator: movie search */}
         {isCreator && !headerCollapsed && (
           <div className="relative mb-6">
@@ -528,11 +684,64 @@ const WatchroomPage = () => {
                 </button>
               )}
             </div>
+            {/* season / episode selector (creator only, for TV) */}
+            {isCreator &&
+              room.currentMediaType === "tv" &&
+              tvSeasons.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label className="text-sm text-gray-200">
+                    Season{" "}
+                    <select
+                      value={room.currentSeason ?? 1}
+                      onChange={(e) =>
+                        handleChangeEpisode(Number(e.target.value), 1)
+                      }
+                      className="bg-gray-700 text-white rounded px-2 py-1 focus:outline-none"
+                    >
+                      {tvSeasons.map((s) => (
+                        <option key={s.season_number} value={s.season_number}>
+                          {s.name || `Season ${s.season_number}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-sm text-gray-200">
+                    Episode{" "}
+                    <select
+                      value={room.currentEpisode ?? 1}
+                      onChange={(e) =>
+                        handleChangeEpisode(
+                          room.currentSeason ?? 1,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="bg-gray-700 text-white rounded px-2 py-1 focus:outline-none"
+                    >
+                      {Array.from(
+                        {
+                          length:
+                            tvSeasons.find(
+                              (s) => s.season_number === (room.currentSeason ?? 1)
+                            )?.episode_count ?? 0,
+                        },
+                        (_, i) => i + 1
+                      ).map((ep) => (
+                        <option key={ep} value={ep}>
+                          Episode {ep}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+
             {room.currentImdbId ? (
               <div className="w-full aspect-video bg-black rounded overflow-hidden">
                 <VidsrcPlayer
                   mediaType={room.currentMediaType || "movie"}
                   imdbId={room.currentImdbId}
+                  season={room.currentSeason ?? undefined}
+                  episode={room.currentEpisode ?? undefined}
                 />
               </div>
             ) : (
@@ -543,8 +752,9 @@ const WatchroomPage = () => {
               </div>
             )}
             <p className="text-xs text-gray-400 mt-2">
-              Everyone sees the same title — press play in the player and use
-              the chat to sync up.
+              {room.currentMediaType === "tv" && room.currentSeason
+                ? `Season ${room.currentSeason}, Episode ${room.currentEpisode} — everyone sees the same episode. Press play and use the chat to sync up.`
+                : "Everyone sees the same title — press play in the player and use the chat to sync up."}
             </p>
           </div>
         ) : !isCreator ? (
@@ -593,12 +803,30 @@ const WatchroomPage = () => {
             )}
           </div>
 
+          {/* typing indicator */}
+          <div className="h-4 mt-1 px-1">
+            {Object.keys(typingUsers).length > 0 && (
+              <p className="text-xs text-gray-400 italic">
+                {(() => {
+                  const names = Object.values(typingUsers);
+                  if (names.length === 1) return `${names[0]} is typing…`;
+                  if (names.length === 2)
+                    return `${names[0]} and ${names[1]} are typing…`;
+                  return "Several people are typing…";
+                })()}
+              </p>
+            )}
+          </div>
+
           {/* message input */}
-          <form onSubmit={handleSendMessage} className="flex gap-2 mt-3">
+          <form onSubmit={handleSendMessage} className="flex gap-2 mt-1">
             <input
               type="text"
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={(e) => {
+                setNewMessage(e.target.value);
+                sendTyping();
+              }}
               maxLength={2000}
               className="flex-1 p-2 bg-gray-700 text-white rounded-full border border-gray-600 focus:outline-none px-4"
               placeholder="Write a message..."
@@ -671,16 +899,18 @@ function MemberAvatar({
   return (
     <div className="flex flex-col items-center w-14" title={name}>
       <div className="relative">
-        <Image
-          src={user.image || "/images/default-profile-image.svg"}
-          alt={name}
-          width={40}
-          height={40}
-          className="w-10 h-10 rounded-full object-cover"
-        />
+        <Link href={`/user/${user.id}`} aria-label={`View ${name}'s profile`}>
+          <Image
+            src={user.image || "/images/default-profile-image.svg"}
+            alt={name}
+            width={40}
+            height={40}
+            className="w-10 h-10 rounded-full object-cover hover:ring-2 hover:ring-white/60"
+          />
+        </Link>
         {/* online indicator */}
         <span
-          className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-900 ${
+          className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-900 pointer-events-none ${
             online ? "bg-green-500" : "bg-gray-500"
           }`}
         />
@@ -694,9 +924,12 @@ function MemberAvatar({
           </button>
         )}
       </div>
-      <span className="text-[11px] text-gray-300 truncate w-full text-center mt-1">
+      <Link
+        href={`/user/${user.id}`}
+        className="text-[11px] text-gray-300 truncate w-full text-center mt-1 hover:text-white"
+      >
         {isCreator ? `${name} ★` : name}
-      </span>
+      </Link>
     </div>
   );
 }

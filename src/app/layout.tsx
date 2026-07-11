@@ -4,6 +4,7 @@ import "./styles/globals.css";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { UserProvider } from "@/contexts/UserContext";
 import NotificationDisplay from "./components/NotificationDisplay";
+import InstallPrompt from "./components/InstallPrompt";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
@@ -86,6 +87,7 @@ export default function RootLayout({
           <UserProvider>
             <NotificationProvider>
               {children} <NotificationDisplay />
+              <InstallPrompt />
             </NotificationProvider>
           </UserProvider>
         </Providers>

@@ -4,6 +4,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, FormEvent, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import DOMPurify from "dompurify";
 
 import { useUser } from "@/contexts/UserContext";
@@ -616,14 +617,31 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
     <div className="flex items-start gap-4 bg-gray-800 p-2 py-6 rounded relative">
       {/* left: user info */}
       <div className="w-20 flex-shrink-0 text-center">
-        <Image
-          src={userAuthor?.image || "/images/default-profile-image.svg"}
-          alt="Avatar"
-          width={64}
-          height={64}
-          className="rounded-full object-cover mx-auto"
-        />
-        <p className="mt-2 text-sm text-gray-200 truncate">{userName}</p>
+        {userAuthor?.id ? (
+          <Link href={`/user/${userAuthor.id}`} className="group">
+            <Image
+              src={userAuthor?.image || "/images/default-profile-image.svg"}
+              alt="Avatar"
+              width={64}
+              height={64}
+              className="rounded-full object-cover mx-auto group-hover:ring-2 group-hover:ring-white/60"
+            />
+            <p className="mt-2 text-sm text-gray-200 truncate group-hover:text-white">
+              {userName}
+            </p>
+          </Link>
+        ) : (
+          <>
+            <Image
+              src={userAuthor?.image || "/images/default-profile-image.svg"}
+              alt="Avatar"
+              width={64}
+              height={64}
+              className="rounded-full object-cover mx-auto"
+            />
+            <p className="mt-2 text-sm text-gray-200 truncate">{userName}</p>
+          </>
+        )}
       </div>
 
       {/* right: message content */}

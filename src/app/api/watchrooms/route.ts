@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       data: {
         creatorId: session.user.id,
         title: title.trim(),
-        members: { create: { userId: session.user.id } },
+        members: { create: { userId: session.user.id, accepted: true } },
       },
       include: {
         creator: { select: userSelect },

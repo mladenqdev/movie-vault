@@ -17,19 +17,24 @@ import { useUser } from "@/contexts/UserContext";
 import ReadOnlyReviewModal from "@/app/components/ReadOnlyReviewModal";
 import ReviewMiniCard from "@/app/components/ReviewMiniCard";
 import ReviewsPageSkeleton from "@/app/components/skeletons/ReviewsPageSkeleton";
+import Loader from "@/app/components/icons/Loader";
 
 const ReviewsPage = () => {
   const { media, id } = useParams() as { media: string; id: string };
   const { user } = useUser();
 
+  const PAGE_SIZE = 10;
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [mediaDetail, setMediaDetail] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [selectedReview, setSelectedReview] = useState<UserReview | null>(null);
   const [loadingReviewId, setLoadingReviewId] = useState<string | null>(null);
 
-  // fetch Media Detail + Reviews
+  // fetch Media Detail + first page of reviews
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -38,15 +43,16 @@ const ReviewsPage = () => {
         if (!mediaRes.ok) throw new Error("Failed to fetch media detail");
         const mediaJson = await mediaRes.json();
 
-        // fetch reviews
+        // fetch first page of reviews
         const reviewsRes = await fetch(
-          `/api/reviews?mediaType=${media}&tmdbId=${id}`
+          `/api/reviews?mediaType=${media}&tmdbId=${id}&page=1&pageSize=${PAGE_SIZE}`
         );
         if (!reviewsRes.ok) throw new Error("Failed to fetch reviews");
         const reviewsJson = await reviewsRes.json();
 
         setMediaDetail(mediaJson);
-        setReviews(reviewsJson);
+        setReviews(reviewsJson.reviews);
+        setHasMore(reviewsJson.hasMore);
       } catch (error) {
         console.error("Error:", error);
       } finally {
@@ -55,6 +61,25 @@ const ReviewsPage = () => {
     };
     fetchData();
   }, [media, id]);
+
+  const handleLoadMore = async () => {
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/reviews?mediaType=${media}&tmdbId=${id}&page=${nextPage}&pageSize=${PAGE_SIZE}`
+      );
+      if (!res.ok) throw new Error("Failed to load more reviews");
+      const data = await res.json();
+      setReviews((prev) => [...prev, ...data.reviews]);
+      setHasMore(data.hasMore);
+      setPage(nextPage);
+    } catch (error) {
+      console.error("Error loading more reviews:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleDeleteReview = async (reviewId: string) => {
     setLoadingReviewId(reviewId);
@@ -193,6 +218,33 @@ const ReviewsPage = () => {
                 />
               );
             })}
+
+            {hasMore && (
+              <div className="flex justify-center pt-2">
+                <button
+                  onClick={handleLoadMore}
+                  disabled={loadingMore}
+                  className="
+                    bg-gray-200
+                    text-black
+                    rounded-full
+                    px-5
+                    py-2
+                    hover:bg-[#444]
+                    hover:text-white
+                    transition-colors
+                    duration-300
+                    ease-in-out
+                    disabled:opacity-60
+                    min-w-[120px]
+                    flex
+                    justify-center
+                  "
+                >
+                  {loadingMore ? <Loader /> : "Load more"}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

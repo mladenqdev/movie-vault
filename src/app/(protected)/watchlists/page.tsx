@@ -1,8 +1,7 @@
 "use client";
 
 // core
-import { useState } from "react";
-import useSWR from "swr";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // types
@@ -16,15 +15,17 @@ import ConfirmDialog from "@/app/components/ConfirmDialog";
 import Loader from "@/app/components/icons/Loader";
 import WatchlistCardSkeleton from "@/app/components/skeletons/WatchlistCardSkeleton";
 
+const PAGE_SIZE = 12;
+
 const AllWatchlistsPage = () => {
   const { user } = useUser();
   const router = useRouter();
 
-  const {
-    data: watchlists = [],
-    isLoading: loading,
-    mutate: mutateWatchlists,
-  } = useSWR<Watchlist[]>("/api/watchlists?all=true");
+  const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [upvotingWatchlistId, setUpvotingWatchlistId] = useState<string | null>(
     null
@@ -33,6 +34,45 @@ const AllWatchlistsPage = () => {
     null
   );
   const [searchTerm, setSearchTerm] = useState("");
+
+  // fetch the first page of all-user watchlists
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await fetch(
+          `/api/watchlists?all=true&page=1&pageSize=${PAGE_SIZE}`
+        );
+        if (!res.ok) throw new Error("Failed to fetch watchlists");
+        const data = await res.json();
+        setWatchlists(data.watchlists);
+        setHasMore(data.hasMore);
+      } catch (error) {
+        console.error("Error fetching watchlists:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const handleLoadMore = async () => {
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/watchlists?all=true&page=${nextPage}&pageSize=${PAGE_SIZE}`
+      );
+      if (!res.ok) throw new Error("Failed to load more watchlists");
+      const data = await res.json();
+      setWatchlists((prev) => [...prev, ...data.watchlists]);
+      setHasMore(data.hasMore);
+      setPage(nextPage);
+    } catch (error) {
+      console.error("Error loading more watchlists:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // 2) filter watchlists by searchTerm (title + description)
   const filteredWatchlists = watchlists.filter((wl) => {
@@ -49,11 +89,8 @@ const AllWatchlistsPage = () => {
       if (!res.ok) {
         throw new Error("Failed to delete watchlist");
       }
-      // remove from the cached list without refetching
-      await mutateWatchlists(
-        (prev) => prev?.filter((w) => w.id !== watchlistId),
-        { revalidate: false }
-      );
+      // remove from local state without refetching
+      setWatchlists((prev) => prev.filter((w) => w.id !== watchlistId));
     } catch (error) {
       console.error("Error deleting watchlist:", error);
     }
@@ -76,26 +113,24 @@ const AllWatchlistsPage = () => {
         throw new Error("Failed to upvote watchlist");
       }
 
-      // update the cached list, each watchlist has an array `upvotes`
-      await mutateWatchlists(
-        (prev) =>
-          prev?.map((w) => {
-            if (w.id === watchlistId) {
-              // only update if current user hasn't upvoted yet.
-              if (!w.upvotes.some((upvote) => upvote.userId === user?.id)) {
-                return {
-                  ...w,
-                  // add a new temp upvote object for the current user.
-                  upvotes: [
-                    ...w.upvotes,
-                    { id: "temp", userId: user?.id || "", watchlistId: w.id },
-                  ],
-                };
-              }
+      // update local state, each watchlist has an array `upvotes`
+      setWatchlists((prev) =>
+        prev.map((w) => {
+          if (w.id === watchlistId) {
+            // only update if current user hasn't upvoted yet.
+            if (!w.upvotes.some((upvote) => upvote.userId === user?.id)) {
+              return {
+                ...w,
+                // add a new temp upvote object for the current user.
+                upvotes: [
+                  ...w.upvotes,
+                  { id: "temp", userId: user?.id || "", watchlistId: w.id },
+                ],
+              };
             }
-            return w;
-          }),
-        { revalidate: false }
+          }
+          return w;
+        })
       );
     } catch (error) {
       console.error("Error upvoting watchlist:", error);
@@ -280,6 +315,34 @@ const AllWatchlistsPage = () => {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* load more (hidden while searching, since search only covers loaded pages) */}
+        {hasMore && !searchTerm.trim() && (
+          <div className="flex justify-center pt-8">
+            <button
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="
+                bg-gray-200
+                text-black
+                rounded-full
+                px-5
+                py-2
+                hover:bg-[#444]
+                hover:text-white
+                transition-colors
+                duration-300
+                ease-in-out
+                disabled:opacity-60
+                min-w-[120px]
+                flex
+                justify-center
+              "
+            >
+              {loadingMore ? <Loader /> : "Load more"}
+            </button>
           </div>
         )}
 
