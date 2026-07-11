@@ -23,6 +23,7 @@ export const config = {
     "/my-reviews",
     "/my-watchlists",
     "/watchlists/:path*",
+    "/watchrooms/:path*",
     "/movie/:path*",
     "/tv/:path*",
   ],

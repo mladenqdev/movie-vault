@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { Resend } from "resend";
 import prisma from "@/lib/prisma";
+import { rateLimit, getClientIp, tooManyRequests } from "@/lib/rateLimit";
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // email configuration
 const EMAIL_FROM = "notifications@mail.mldnq.com";
 
 export async function POST(req: NextRequest) {
+  // cap reset emails per IP: 3 per 10 minutes (anti email-bombing / quota burn)
+  const limit = rateLimit(`forgot-pw:${getClientIp(req)}`, 3, 10 * 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+
   try {
     const contentType = req.headers.get("content-type");
 

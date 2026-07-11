@@ -194,7 +194,9 @@ export async function PUT(request: Request, context: unknown) {
       data: { lastUpdated: new Date(lastUpdated) },
     });
 
-    // 5. Update each media item
+    // 5. Update each media item — scoped to this watchlist so a caller can't
+    // pass item ids belonging to someone else's watchlist (updateMany with the
+    // watchlistId guard is a no-op for rows outside this list)
     await Promise.all(
       mediaItems.map((item: WatchlistMedia) => {
         // Convert ratings to a format Prisma can handle
@@ -202,8 +204,8 @@ export async function PUT(request: Request, context: unknown) {
           ? JSON.parse(JSON.stringify(item.ratings))
           : null;
 
-        return prisma.watchlistMedia.update({
-          where: { id: item.id },
+        return prisma.watchlistMedia.updateMany({
+          where: { id: item.id, watchlistId },
           data: {
             title: item.title,
             overview: item.overview,

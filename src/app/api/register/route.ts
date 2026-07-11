@@ -3,10 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
 import { passwordRules } from "@/lib/validation/registerSchema";
+import { rateLimit, getClientIp, tooManyRequests } from "@/lib/rateLimit";
 
 const emailRules = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 export async function POST(req: NextRequest) {
+  // cap account creation per IP: 5 per 10 minutes
+  const limit = rateLimit(`register:${getClientIp(req)}`, 5, 10 * 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+
   try {
     const { email, password } = await req.json();
 
