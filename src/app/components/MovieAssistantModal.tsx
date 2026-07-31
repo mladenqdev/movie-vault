@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import ReactMarkdown, { Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import BaseModal from "./BaseModal";
 
 interface Message {
@@ -12,47 +14,60 @@ interface MovieAssistantModalProps {
   onClose: () => void;
 }
 
-// helper function to format message content with proper line breaks
-const formatMessageContent = (content: string) => {
-  // pplit content into lines and remove empty lines
-  const lines = content.split("\n").filter((line) => line.trim() !== "");
-
-  return lines.map((line, i) => {
-    // check if this is a movie title line (contains year in parentheses)
-    const isTitle = /\(\d{4}\)$/.test(line);
-    // check if this is a director line
-    const isDirector = line.startsWith("Director:");
-    // check if this is a description line
-    const isDescription = line.startsWith("Description:");
-    // check if this is a "Notable for:" line
-    const isNotableHeader = line === "Notable for:";
-    // check if this is a bullet point
-    const isBullet = line.startsWith("- ");
-    // check if this is a biographical intro (first line of a bio response)
-    const isBioIntro = i === 0 && line.includes(" is ") && !isTitle;
-
-    // add appropriate styling based on line type
-    let className = "py-0.5 text-sm ";
-    if (isTitle) {
-      className += "text-base font-semibold mt-3";
-    } else if (isDirector) {
-      className += "text-xs text-gray-300";
-    } else if (isDescription) {
-      className += "mt-2";
-    } else if (isNotableHeader) {
-      className += "mt-3 text-xs font-medium text-gray-300";
-    } else if (isBullet) {
-      className += "ml-4 text-xs text-gray-300";
-    } else if (isBioIntro) {
-      className += "mb-2";
-    }
-
-    return (
-      <div key={i} className={className}>
-        {line}
-      </div>
-    );
-  });
+// render the assistant's Markdown with dark-theme styling.
+// modern models format cleanly on their own, so we no longer hand-parse lines.
+const markdownComponents: Components = {
+  p: ({ children }) => <p className="text-sm leading-relaxed my-1.5">{children}</p>,
+  strong: ({ children }) => (
+    <strong className="font-semibold text-white">{children}</strong>
+  ),
+  em: ({ children }) => <em className="italic">{children}</em>,
+  ul: ({ children }) => (
+    <ul className="list-disc pl-5 my-1.5 space-y-0.5 text-sm">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal pl-5 my-1.5 space-y-0.5 text-sm">{children}</ol>
+  ),
+  li: ({ children }) => <li className="text-sm text-gray-200">{children}</li>,
+  h1: ({ children }) => <h1 className="text-base font-bold mt-3 mb-1">{children}</h1>,
+  h2: ({ children }) => <h2 className="text-base font-semibold mt-3 mb-1">{children}</h2>,
+  h3: ({ children }) => <h3 className="text-sm font-semibold mt-2 mb-1">{children}</h3>,
+  a: ({ children, href }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-blue-400 underline hover:text-blue-300"
+    >
+      {children}
+    </a>
+  ),
+  code: ({ children }) => (
+    <code className="bg-neutral-800 rounded px-1 py-0.5 text-xs">{children}</code>
+  ),
+  hr: () => <hr className="my-2 border-gray-700" />,
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-gray-600 pl-3 my-1.5 text-gray-300">
+      {children}
+    </blockquote>
+  ),
+  // tables can be wide — let them scroll horizontally instead of cramming
+  table: ({ children }) => (
+    <div className="overflow-x-auto my-2">
+      <table className="w-full text-sm border-collapse">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead>{children}</thead>,
+  tbody: ({ children }) => <tbody>{children}</tbody>,
+  tr: ({ children }) => <tr>{children}</tr>,
+  th: ({ children }) => (
+    <th className="text-left font-semibold px-2 py-1.5 border-b border-gray-700 whitespace-nowrap">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="px-2 py-1.5 border-b border-gray-800 align-top">{children}</td>
+  ),
 };
 
 const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
@@ -74,8 +89,13 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
 
   useEffect(() => {
     scrollToBottom();
-    inputRef.current?.focus();
   }, [messages]);
+
+  // keep focus in the input; re-focus once a response finishes streaming
+  // (the input is never disabled, so typing focus isn't lost mid-send)
+  useEffect(() => {
+    if (!isLoading) inputRef.current?.focus();
+  }, [isLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +153,15 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     }
   };
 
+  const lastMessage = messages[messages.length - 1];
+  // show the thinking indicator while waiting, including the brief window where
+  // the model is calling tools and hasn't streamed any answer text yet
+  const showThinking =
+    isLoading &&
+    (!lastMessage ||
+      lastMessage.role === "user" ||
+      (lastMessage.role === "assistant" && lastMessage.content.trim() === ""));
+
   return (
     <BaseModal
       onClose={onClose}
@@ -164,19 +193,32 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
               }`}
             >
               <div
-                className={`max-w-[80%] rounded-lg px-3 py-1 ${
+                className={`max-w-[80%] rounded-lg px-3 py-1.5 ${
                   message.role === "user"
                     ? "bg-neutral-800 text-white"
                     : "bg-neutral-900 text-white"
                 }`}
               >
-                {formatMessageContent(message.content)}
+                {message.role === "assistant" ? (
+                  message.content ? (
+                    <div className="prose-invert">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={markdownComponents}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : null
+                ) : (
+                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                )}
               </div>
             </div>
           ))}
-          {isLoading && messages[messages.length - 1]?.role === "user" && (
+          {showThinking && (
             <div className="flex justify-start">
-              <div className="bg-neutral-900 text-white max-w-[80%] rounded-lg px-3 py-1 text-sm">
+              <div className="bg-neutral-900 text-white max-w-[80%] rounded-lg px-3 py-1.5 text-sm">
                 Thinking...
               </div>
             </div>
@@ -194,7 +236,6 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about movies or TV shows..."
               className="flex-1 px-3 py-1.5 rounded-lg bg-neutral-800 text-[16px] sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-600"
-              disabled={isLoading}
             />
             <button
               type="submit"

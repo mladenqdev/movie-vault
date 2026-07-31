@@ -39,7 +39,7 @@ MovieVault is a feature-rich web application for movie enthusiasts. It allows us
 - **Database:** PostgreSQL with Prisma ORM
 - **Styling:** Tailwind CSS
 - **Email Service:** Resend
-- **AI:** Groq (Llama 3.1 70B)
+- **AI:** Groq (`openai/gpt-oss-120b`), grounded in live TMDB data via tool-calling
 - **Deployment:** Vercel
 
 ## Environment Variables
