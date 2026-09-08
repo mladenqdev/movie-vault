@@ -2,8 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { MediaDetail } from "@/types/MediaDetail";
-import prisma from "@/lib/prisma";
-import { getEnrichedMediaData } from "@/lib/helpers/mediaEnrichment";
+import { getEnrichedMediaList } from "@/lib/helpers/mediaEnrichment";
 
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
@@ -39,24 +38,9 @@ export async function GET(request: Request) {
         item.media_type === "movie" || item.media_type === "tv"
     );
 
-    // batch DB lookup first — one query instead of N
-    const tmdbIds = results.map((item) => item.id.toString());
-    const cachedItems = await prisma.cachedEnrichedMedia.findMany({
-      where: { tmdbId: { in: tmdbIds } },
-    });
-    // tmdb ids are only unique per media type, so key by both
-    const cacheMap = new Map(
-      cachedItems.map((c) => [`${c.tmdbId}:${c.mediaType}`, c])
-    );
-
-    // use cache where available, enrich uncached items in parallel
-    const enrichedResults = await Promise.all(
-      results.map((item) => {
-        const mediaType = item.media_type as "movie" | "tv";
-        const cached = cacheMap.get(`${item.id}:${mediaType}`);
-        if (cached) return Promise.resolve({ ...item, ...cached });
-        return getEnrichedMediaData(item, mediaType);
-      })
+    const enrichedResults = await getEnrichedMediaList(
+      results,
+      (item) => item.media_type as "movie" | "tv"
     );
 
     return NextResponse.json({ results: enrichedResults });

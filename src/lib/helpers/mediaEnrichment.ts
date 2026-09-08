@@ -6,6 +6,13 @@ import prisma from "@/lib/prisma";
 const OMDB_API_KEY = process.env.OMDB_API_KEY;
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
+// the cache row's own uuid must never shadow the TMDB numeric id
+const cacheFields = (row: CachedEnrichedMedia) => {
+  const fields: Partial<CachedEnrichedMedia> = { ...row };
+  delete fields.id;
+  return fields;
+};
+
 type EnrichedData = {
   tmdbId: string;
   mediaType: "movie" | "tv";
@@ -112,7 +119,7 @@ export const getEnrichedMediaData = async (
     if (!needsFreshData) {
       return {
         ...tmdbData,
-        ...cachedData,
+        ...cacheFields(cachedData),
       };
     }
 
@@ -121,9 +128,11 @@ export const getEnrichedMediaData = async (
 
     // get IMDB ID - either from provided external_ids or fetch it
     let imdbId = tmdbData.external_ids?.imdb_id;
+    let lookupFailed = false;
 
     if (!imdbId) {
       const externalIds = await fetchTMDBExternalIds(mediaType, tmdbData.id);
+      if (!externalIds) lookupFailed = true;
       imdbId = externalIds?.imdb_id;
       // update tmdbData with the fetched external_ids
       tmdbData.external_ids = externalIds;
@@ -137,6 +146,7 @@ export const getEnrichedMediaData = async (
 
     if (imdbId) {
       const omdbData = await fetchOMDBData(imdbId);
+      if (!omdbData) lookupFailed = true;
 
       if (omdbData) {
         if (Array.isArray(omdbData.Ratings)) {
@@ -170,12 +180,14 @@ export const getEnrichedMediaData = async (
 
     enrichedData.ratings = mergedRatings;
 
-    // upsert to cache
-    await prisma.cachedEnrichedMedia.upsert({
-      where: { tmdbId_mediaType: { tmdbId, mediaType } },
-      create: enrichedData,
-      update: enrichedData,
-    });
+    // a failed lookup (network error, bad key, quota) must not be cached for a month
+    if (!lookupFailed) {
+      await prisma.cachedEnrichedMedia.upsert({
+        where: { tmdbId_mediaType: { tmdbId, mediaType } },
+        create: enrichedData,
+        update: enrichedData,
+      });
+    }
     // return merged data
     return {
       ...tmdbData,
