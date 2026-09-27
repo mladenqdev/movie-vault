@@ -11,6 +11,8 @@ export interface WatchroomMember {
   user: WatchroomUser;
   accepted: boolean;
   createdAt: string;
+  lastSeenAt?: string | null;
+  typingUntil?: string | null;
 }
 
 export interface WatchroomMessage {

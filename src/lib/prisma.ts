@@ -1,4 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { assertLocalEnvironment } from "../../scripts/local-env.cjs";
+
+if (process.env.VERCEL_ENV !== "production") {
+  assertLocalEnvironment(process.env);
+}
 
 /**
  * Prisma Client Singleton

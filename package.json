@@ -3,45 +3,66 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build",
+    "dev": "node scripts/local.cjs dev",
+    "dev:production": "node scripts/production-local.cjs",
+    "build": "node scripts/local.cjs build",
+    "vercel-build": "prisma generate && next build",
     "prisma:generate": "prisma generate",
-    "start": "next start",
-    "lint": "next lint"
+    "start": "node scripts/local.cjs start",
+    "lint": "eslint src next.config.ts eslint.config.mjs scripts tests",
+    "local:setup": "node scripts/setup-local.cjs",
+    "local:migrate": "node scripts/local.cjs migrate",
+    "local:seed": "node scripts/local.cjs seed",
+    "test": "node --test tests/*.test.cjs",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:local": "node scripts/local.cjs test",
+    "local:realtime": "node scripts/setup-realtime-local.cjs",
+    "test:e2e": "node scripts/local.cjs e2e",
+    "test:restore": "node scripts/local.cjs restore"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.2",
     "@prisma/client": "^6.5.0",
     "@supabase/supabase-js": "^2.110.2",
     "@types/bcrypt": "^5.0.2",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "6.0.0",
     "cloudinary": "^2.5.1",
     "dompurify": "^3.4.9",
     "groq-sdk": "^0.37.0",
-    "next": "15.1.11",
+    "next": "15.5.25",
     "next-auth": "^4.24.11",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.0.8",
+    "react-dom": "19.0.8",
     "react-hook-form": "^7.54.2",
     "react-markdown": "^10.1.0",
     "react-quill-new": "^3.3.3",
     "remark-gfm": "^4.0.1",
     "resend": "^4.1.2",
+    "sharp": "0.35.4",
     "swr": "^2.4.1",
     "use-debounce": "^10.0.4",
     "yup": "^1.6.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.1.11",
+    "eslint-config-next": "15.5.25",
     "postcss": "^8",
     "prisma": "^6.5.0",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.28"
+    },
+    "brace-expansion@^1.1.7": "1.1.18"
   }
 }

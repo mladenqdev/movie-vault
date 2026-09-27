@@ -33,6 +33,7 @@ const refreshWatchlistItems = async (watchlist: Watchlist) => {
       const response = await fetch(
         `/api/media/${item.mediaType}/${item.tmdbId}`
       );
+      if (!response.ok) throw new Error("Could not refresh media details");
       const freshData = await response.json();
 
       return {
@@ -40,7 +41,7 @@ const refreshWatchlistItems = async (watchlist: Watchlist) => {
         title: freshData.title || item.title,
         overview: freshData.overview || item.overview,
         posterPath: freshData.poster_path
-          ? `https://image.tmdb.org/t/p/w500/${freshData.poster_path}`
+          ? `https://image.tmdb.org/t/p/w500/${freshData.poster_path.replace(/^\/+/, "")}`
           : item.posterPath,
         ratings: freshData.ratings || item.ratings,
       };
@@ -53,7 +54,6 @@ const refreshWatchlistItems = async (watchlist: Watchlist) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mediaItems: updatedItems,
-      lastUpdated: new Date(),
     }),
   });
 
@@ -141,9 +141,9 @@ const SingleWatchlistPage = () => {
   const handleDelete = async (item: MediaDetail) => {
     if (!watchlist) return;
 
-    // find the watchlist item with watchlistItem.tmdbId === item.id
+    // Use the saved row id so movie and TV ids cannot collide.
     const foundItem = watchlist.mediaItems.find(
-      (wm) => wm.tmdbId === String(item.tmdbId)
+      (wm) => wm.id === item.watchlistItemId
     );
 
     if (!foundItem) {

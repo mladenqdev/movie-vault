@@ -115,6 +115,8 @@ model WatchlistMedia {
   ratings     Json?
   released    String?
   createdAt  DateTime  @default(now())
+
+  @@unique([watchlistId, mediaType, tmdbId], map: "watchlist_media_identity_unique")
 }
 
 model Upvote {
@@ -164,6 +166,8 @@ model WatchroomMember {
   // false = invited but hasn't joined yet (consent step); creator is always true
   accepted    Boolean   @default(false)
   createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+  typingUntil DateTime?
 
   @@unique([watchroomId, userId])
   @@index([userId])
@@ -210,3 +214,12 @@ model CachedEnrichedMedia {
   @@unique([tmdbId, mediaType])
 }
 
+
+// Expired buckets are reused. No automatic deletion of production rows.
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}

@@ -59,6 +59,14 @@ const ReviewMiniCard = ({
   return (
     <div
       onClick={handleCardClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `Read review: ${review.title}` : undefined}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault(); handleCardClick();
+        }
+      }}
       className="
         flex items-center justify-between
         gap-2 sm:gap-4
@@ -162,10 +170,10 @@ const ReviewMiniCard = ({
                 onClick={(e) => e.stopPropagation()}
                 className="hover:text-white hover:underline"
               >
-                {review.user?.username || review.user?.email || "Unknown"}
+                {review.user?.username || "Unknown"}
               </Link>
             ) : (
-              review.user?.username || review.user?.email || "Unknown"
+              review.user?.username || "Unknown"
             )}
           </p>
         )}

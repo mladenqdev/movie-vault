@@ -1,3 +1,4 @@
+import { textField, inputErrorResponse } from "@/lib/validation/api";
 // app/api/tmdb/search/route.ts
 
 import { NextResponse } from "next/server";
@@ -7,22 +8,15 @@ import { getEnrichedMediaList } from "@/lib/helpers/mediaEnrichment";
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get("query") || "";
-
-  if (!TMDB_API_KEY) {
-    return NextResponse.json(
-      { error: "Missing TMDB API key" },
-      { status: 500 }
-    );
-  }
-
   try {
+    const { searchParams } = new URL(request.url);
+    const query = textField(searchParams.get("query"), "Query", 200);
+    if (!TMDB_API_KEY) return NextResponse.json({ error: "Server configuration error" }, { status: 503 });
     const tmdbUrl = `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(
       query
     )}`;
 
-    const res = await fetch(tmdbUrl);
+    const res = await fetch(tmdbUrl, { signal: AbortSignal.timeout(8000) });
     const data = await res.json();
 
     if (!res.ok) {
@@ -45,6 +39,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ results: enrichedResults });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Search error:", error);
     return NextResponse.json(
       { error: "Failed to fetch search results" },

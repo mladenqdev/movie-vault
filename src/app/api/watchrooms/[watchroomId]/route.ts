@@ -1,3 +1,6 @@
+import { readJson, inputErrorResponse } from "@/lib/validation/api";
+import { watchroomChange } from "@/lib/validation/watchroom";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/watchrooms/[watchroomId]/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -43,6 +46,20 @@ export async function GET(request: Request, context: unknown) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const accepted = watchroom.creatorId === session.user.id || watchroom.members.some(
+      (member) => member.userId === session.user.id && member.accepted
+    );
+    if (!accepted) {
+      return NextResponse.json({
+        id: watchroom.id, title: watchroom.title, creatorId: watchroom.creatorId,
+        creator: watchroom.creator, createdAt: watchroom.createdAt,
+        members: watchroom.members.filter((member) => member.userId === session.user.id),
+        currentMediaType: null, currentTmdbId: null, currentImdbId: null,
+        currentTitle: null, currentPosterPath: null, currentSeason: null, currentEpisode: null,
+        messages: [],
+      });
+    }
+
     // chat thread of the currently playing media (or the lobby thread) —
     // per-movie persistence: replaying a movie restores its old chat
     const thread = await prisma.watchroomMessage.findMany({
@@ -52,7 +69,7 @@ export async function GET(request: Request, context: unknown) {
         tmdbId: watchroom.currentTmdbId,
       },
       include: { user: { select: userSelect } },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: MESSAGES_PAGE_SIZE,
     });
 
@@ -79,7 +96,8 @@ async function resolveImdbId(
 
   try {
     const res = await fetch(
-      `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`
+      `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`,
+      { signal: AbortSignal.timeout(8000) }
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -100,9 +118,10 @@ export async function PATCH(request: Request, context: unknown) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-
   try {
+    const limit = await rateLimit(`watchroom-change:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const change = watchroomChange(await readJson(request));
     const watchroom = await prisma.watchroom.findUnique({
       where: { id: watchroomId },
       select: { creatorId: true },
@@ -120,13 +139,8 @@ export async function PATCH(request: Request, context: unknown) {
       );
     }
 
-    const toEpisode = (v: unknown) => {
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 1 ? n : null;
-    };
-
     let currentMedia;
-    if (body.clear) {
+    if (change.kind === "clear") {
       currentMedia = {
         currentTmdbId: null,
         currentMediaType: null,
@@ -136,7 +150,7 @@ export async function PATCH(request: Request, context: unknown) {
         currentSeason: null,
         currentEpisode: null,
       };
-    } else if (body.episodeOnly) {
+    } else if (change.kind === "episode") {
       // host changed the season/episode of the show already playing —
       // keep the media (and its chat thread), just move the pointer
       const current = await prisma.watchroom.findUnique({
@@ -149,25 +163,19 @@ export async function PATCH(request: Request, context: unknown) {
           currentPosterPath: true,
         },
       });
-      if (!current?.currentTmdbId) {
+      if (!current?.currentTmdbId || current.currentMediaType !== "tv") {
         return NextResponse.json(
-          { error: "Nothing is playing" },
+          { error: "A TV show must be playing" },
           { status: 400 }
         );
       }
       currentMedia = {
         ...current,
-        currentSeason: toEpisode(body.season),
-        currentEpisode: toEpisode(body.episode),
+        currentSeason: change.season,
+        currentEpisode: change.episode,
       };
     } else {
-      const { tmdbId, mediaType, title, posterPath } = body;
-      if (!tmdbId || !mediaType || !title) {
-        return NextResponse.json(
-          { error: "tmdbId, mediaType and title are required" },
-          { status: 400 }
-        );
-      }
+      const { tmdbId, mediaType, title, posterPath } = change;
       const isTv = mediaType !== "movie";
       currentMedia = {
         currentTmdbId: String(tmdbId),
@@ -176,8 +184,8 @@ export async function PATCH(request: Request, context: unknown) {
         currentTitle: title,
         currentPosterPath: posterPath || null,
         // TV starts at S1E1 unless the client specifies otherwise
-        currentSeason: isTv ? toEpisode(body.season) || 1 : null,
-        currentEpisode: isTv ? toEpisode(body.episode) || 1 : null,
+        currentSeason: isTv ? change.season || 1 : null,
+        currentEpisode: isTv ? change.episode || 1 : null,
       };
     }
 
@@ -195,7 +203,7 @@ export async function PATCH(request: Request, context: unknown) {
         tmdbId: updated.currentTmdbId,
       },
       include: { user: { select: userSelect } },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: MESSAGES_PAGE_SIZE,
     });
     const messages = thread.reverse();
@@ -207,6 +215,8 @@ export async function PATCH(request: Request, context: unknown) {
 
     return NextResponse.json({ ...updated, messages });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error updating watchroom:", error);
     return NextResponse.json(
       { error: "Failed to update watchroom" },
@@ -228,7 +238,7 @@ export async function DELETE(request: Request, context: unknown) {
   try {
     const watchroom = await prisma.watchroom.findUnique({
       where: { id: watchroomId },
-      select: { creatorId: true },
+      select: { creatorId: true, members: { select: { userId: true } } },
     });
     if (!watchroom) {
       return NextResponse.json(
@@ -245,7 +255,7 @@ export async function DELETE(request: Request, context: unknown) {
 
     await prisma.watchroom.delete({ where: { id: watchroomId } });
 
-    await broadcastToWatchroom(watchroomId, "room:deleted", {});
+    await broadcastToWatchroom(watchroomId, "room:deleted", {}, [watchroom.creatorId, ...watchroom.members.map(member => member.userId)]);
 
     return NextResponse.json({ success: true });
   } catch (error) {

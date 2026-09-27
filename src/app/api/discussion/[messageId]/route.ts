@@ -1,20 +1,18 @@
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/discussion/[messageId]/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-// never expose hashedPassword / resetToken through the user relation
-const safeUserSelect = {
-  id: true,
-  username: true,
-  email: true,
-  image: true,
-} as const;
+import { publicUserSelect as safeUserSelect } from "@/lib/publicUser";
+import { readJson, textField, inputErrorResponse } from "@/lib/validation/api";
 
 const MAX_CONTENT_LENGTH = 10000;
 
 export async function GET(request: Request, context: unknown) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { params } = context as { params: { messageId: string } };
   const { messageId } = await Promise.resolve(params);
 
@@ -28,6 +26,8 @@ export async function GET(request: Request, context: unknown) {
     });
     return NextResponse.json(message);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error fetching single message:", error);
     return NextResponse.json(
       { error: "Failed to fetch message" },
@@ -46,17 +46,10 @@ export async function PUT(request: Request, context: unknown) {
   }
 
   try {
-    const { content } = await request.json();
-    if (!content) {
-      return NextResponse.json({ error: "Missing content" }, { status: 400 });
-    }
-
-    if (typeof content !== "string" || content.length > MAX_CONTENT_LENGTH) {
-      return NextResponse.json(
-        { error: "Message is too long" },
-        { status: 400 }
-      );
-    }
+    const limit = await rateLimit(`discussion/[messageId]:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const content = textField(body.content, "Content", MAX_CONTENT_LENGTH);
 
     // check if the message exists
     const existing = await prisma.discussionMessage.findUnique({
@@ -80,6 +73,8 @@ export async function PUT(request: Request, context: unknown) {
 
     return NextResponse.json(updated);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error updating discussion message:", error);
     return NextResponse.json(
       { error: "Failed to update message" },

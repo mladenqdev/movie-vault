@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { Resend } from "resend";
+import { sendEmail } from "@/lib/email";
 import prisma from "@/lib/prisma";
 import { rateLimit, getClientIp, tooManyRequests } from "@/lib/rateLimit";
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { readJson, emailValue, inputErrorResponse } from "@/lib/validation/api";
 
-// email configuration
-const EMAIL_FROM = "notifications@mail.mldnq.com";
 
 export async function POST(req: NextRequest) {
   // cap reset emails per IP: 3 per 10 minutes (anti email-bombing / quota burn)
-  const limit = rateLimit(`forgot-pw:${getClientIp(req)}`, 3, 10 * 60_000);
-  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+  const limit = await rateLimit(`forgot-pw:${getClientIp(req)}`, 3, 10 * 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
 
   try {
     const contentType = req.headers.get("content-type");
@@ -23,23 +21,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let body;
-    try {
-      const text = await req.text();
-      body = JSON.parse(text);
-    } catch (parseError) {
-      console.error("Error parsing request body:", parseError);
-      return NextResponse.json(
-        { error: "Invalid JSON payload" },
-        { status: 400 }
-      );
-    }
-
-    const email = body?.email;
-
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    }
+    const body = await readJson(req);
+    const email = emailValue(body.email);
 
     // find user by email
     const user = await prisma.user.findUnique({ where: { email } });
@@ -62,7 +45,7 @@ export async function POST(req: NextRequest) {
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        resetToken,
+        resetToken: crypto.createHash("sha256").update(resetToken).digest("hex"),
         resetTokenExpiry,
       },
     });
@@ -74,8 +57,7 @@ export async function POST(req: NextRequest) {
 
     try {
       // send email
-      await resend.emails.send({
-        from: EMAIL_FROM,
+      await sendEmail({
         to: email,
         subject: "Reset Your MovieVault Password",
         html: `
@@ -87,15 +69,12 @@ export async function POST(req: NextRequest) {
         `,
       });
     } catch (error) {
-      console.error("Email sending error details:", {
-        name: error instanceof Error ? error.name : "Unknown error",
-        message: error instanceof Error ? error.message : String(error),
+      // Keep the public response identical for existing and unknown accounts.
+      console.error("Password reset email delivery failed", error instanceof Error ? error.name : "Unknown");
+      await prisma.user.updateMany({
+        where: { id: user.id, resetToken: crypto.createHash("sha256").update(resetToken).digest("hex") },
+        data: { resetToken: null, resetTokenExpiry: null },
       });
-      throw new Error(
-        `Failed to send reset email: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`
-      );
     }
 
     return NextResponse.json(
@@ -106,7 +85,9 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error("Password reset error:", error);
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
+    console.error("Password reset request failed");
     return NextResponse.json(
       { error: "An error occurred while processing your request" },
       { status: 500 }

@@ -14,6 +14,13 @@ interface BaseModalProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
+let openModals = 0;
+let previousOverflow = "";
+
+function visibleFocusable(root: HTMLElement) {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(element => !element.matches(":disabled") && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden");
+}
+
 /**
  * Shared modal shell: portal, backdrop click + Escape to close,
  * focus trap, focus restore and body scroll lock.
@@ -30,16 +37,16 @@ export default function BaseModal({
 
   // lock body scroll while open
   useEffect(() => {
-    document.body.style.overflow = "hidden";
+    if (openModals++ === 0) { previousOverflow = document.body.style.overflow; document.body.style.overflow = "hidden"; }
     return () => {
-      document.body.style.overflow = "";
+      if (--openModals === 0) document.body.style.overflow = previousOverflow;
     };
   }, []);
 
   // move focus into the modal on mount, restore it on unmount
   useEffect(() => {
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    const first = contentRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = contentRef.current ? visibleFocusable(contentRef.current)[0] : undefined;
     (first ?? contentRef.current)?.focus();
     return () => previouslyFocused.current?.focus();
   }, []);
@@ -47,6 +54,8 @@ export default function BaseModal({
   // escape to close + trap tab focus inside the modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (!contentRef.current || !dialogs[dialogs.length - 1]?.contains(contentRef.current)) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
@@ -54,10 +63,8 @@ export default function BaseModal({
       }
       if (e.key !== "Tab" || !contentRef.current) return;
 
-      const focusable = Array.from(
-        contentRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
-      );
-      if (focusable.length === 0) return;
+      const focusable = visibleFocusable(contentRef.current);
+      if (focusable.length === 0) { e.preventDefault(); contentRef.current.focus(); return; }
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -69,7 +76,7 @@ export default function BaseModal({
       ) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && active === last) {
+      } else if (!e.shiftKey && (active === last || !contentRef.current.contains(active))) {
         e.preventDefault();
         first.focus();
       }

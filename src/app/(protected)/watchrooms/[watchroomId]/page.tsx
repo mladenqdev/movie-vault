@@ -1,7 +1,7 @@
 "use client";
 
 // core
-import { useEffect, useState, useRef, useMemo, FormEvent } from "react";
+import { useEffect, useState, useRef, useMemo, useCallback, FormEvent } from "react";
 import useSWR from "swr";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -13,7 +13,6 @@ import {
   WatchroomDetail,
   WatchroomMember,
   WatchroomMessage,
-  WatchroomCurrentMedia,
   WatchroomUser,
 } from "@/types/Watchroom";
 import { MediaDetail } from "@/types/MediaDetail";
@@ -23,8 +22,7 @@ import { useUser } from "@/contexts/UserContext";
 import { useNotification } from "@/contexts/NotificationContext";
 
 // lib
-import type { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabaseClient";
+import { mergeMessages, recoverMessages } from "@/lib/helpers/watchroomMessages";
 import { formatDate } from "@/lib/helpers/formatting";
 
 // components
@@ -49,28 +47,52 @@ const WatchroomPage = () => {
     isLoading: loadingRoom,
     mutate: mutateRoom,
   } = useSWR<WatchroomDetail>(
-    watchroomId ? `/api/watchrooms/${watchroomId}` : null
+    watchroomId ? `/api/watchrooms/${watchroomId}` : null,
+    { refreshInterval: 10000, revalidateOnFocus: true, dedupingInterval: 2000 }
   );
 
   const isCreator = room?.creatorId === user?.id;
 
   // chat state (seeded from the room payload, then fed by realtime)
   const [messages, setMessages] = useState<WatchroomMessage[] | null>(null);
+  const messagesRef = useRef(messages);
+  // Optimistic sends must not advance the cursor past messages missed offline.
+  const recoveredCursorRef = useRef<Pick<WatchroomMessage, "id" | "createdAt"> | null>(null);
+  messagesRef.current = messages;
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [newMessage, setNewMessage] = useState("");
   const [postingMessage, setPostingMessage] = useState(false);
 
-  // presence
-  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
-
-  // typing indicator
-  const channelRef = useRef<RealtimeChannel | null>(null);
-  const [typingUsers, setTypingUsers] = useState<Record<string, string>>({});
-  const typingTimeoutsRef = useRef<Record<string, ReturnType<typeof setTimeout>>>(
-    {}
-  );
-  const lastTypingSentRef = useRef(0);
+  const canParticipate = !!user?.id && !!room?.members.some(member => member.userId === user.id && member.accepted) && !roomError;
+  const [activityNow, setActivityNow] = useState(0);
+  const lastTypingRef = useRef(0);
+  const activityAbortRef = useRef<AbortController | null>(null);
+  const reportActivity = useCallback((typing?: boolean) => {
+    const signal = activityAbortRef.current?.signal;
+    if (!canParticipate || document.hidden || !signal || signal.aborted) return;
+    if (typing === true && Date.now() - lastTypingRef.current < 2000) return;
+    if (typing !== undefined) lastTypingRef.current = Date.now();
+    void fetch(`/api/watchrooms/${watchroomId}/activity`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(typing === undefined ? {} : { typing }), signal,
+    }).catch(() => {});
+  }, [canParticipate, watchroomId]);
+  useEffect(() => {
+    if (!canParticipate) return;
+    const abort = new AbortController();
+    activityAbortRef.current = abort;
+    reportActivity();
+    const heartbeat = setInterval(reportActivity, 20000);
+    const clock = setInterval(() => { if (!document.hidden) setActivityNow(Date.now()); }, 1000);
+    const onVisible = () => { if (!document.hidden) { setActivityNow(Date.now()); reportActivity(); } };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { abort.abort(); clearInterval(heartbeat); clearInterval(clock); document.removeEventListener("visibilitychange", onVisible); };
+  }, [canParticipate, reportActivity]);
+  const onlineUserIds = new Set((room?.members ?? []).filter(member => member.accepted && member.lastSeenAt && new Date(member.lastSeenAt).getTime() + 45000 > activityNow && activityNow > 0).map(member => member.userId));
+  const typingUsers: Record<string, string> = Object.fromEntries((room?.members ?? []).filter(member => member.accepted && member.userId !== user?.id && member.typingUntil && new Date(member.typingUntil).getTime() > activityNow && activityNow > 0).map(member => [member.userId, member.user.username || "User"]));
+  const activeThreadRef = useRef("");
+  const nearBottomRef = useRef(true);
 
   // creator: movie search
   const [searchTerm, setSearchTerm] = useState("");
@@ -114,19 +136,40 @@ const WatchroomPage = () => {
   );
   const searchResults = searchData?.results ?? [];
 
-  // seed chat once from the initial room payload
   useEffect(() => {
-    if (room && messages === null) {
+    if (!room) return;
+    const thread = `${watchroomId}:${room.currentMediaType}:${room.currentTmdbId}:${room.members.some((member) => member.userId === user?.id && member.accepted)}`;
+    const changed = activeThreadRef.current !== thread;
+    activeThreadRef.current = thread;
+    const previous = messagesRef.current;
+    if (changed || previous === null) {
+      recoveredCursorRef.current = room.messages[room.messages.length - 1] ?? { id: "0", createdAt: "1970-01-01T00:00:00.000Z" };
+      messagesRef.current = room.messages;
       setMessages(room.messages);
       setHasMore(room.messages.length === MESSAGES_PAGE_SIZE);
+      nearBottomRef.current = true;
+      return;
     }
-  }, [room, messages]);
+    const last = recoveredCursorRef.current;
+    if (!last) return;
+    const latest = room.messages[room.messages.length - 1];
+    if (!latest || latest.id === last.id) return;
+    if (latest.createdAt < last.createdAt || (latest.createdAt === last.createdAt && latest.id < last.id)) return;
+    const abort = new AbortController();
+    const serverThread = `${room.currentMediaType ?? "lobby"}:${room.currentTmdbId ?? "lobby"}`;
+    void recoverMessages(watchroomId, serverThread, last, (page) => {
+      if (activeThreadRef.current !== thread || abort.signal.aborted) return;
+      recoveredCursorRef.current = page[page.length - 1];
+      messagesRef.current = mergeMessages(messagesRef.current ?? [], page);
+      setMessages(messagesRef.current);
+    }, abort.signal).catch(() => { /* Keep the last cursor; the next refresh retries. */ });
+    return () => abort.abort();
+  }, [room, watchroomId, user?.id]);
 
-  // scroll chat to the bottom whenever a message arrives
   useEffect(() => {
     const el = chatContainerRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages?.length]);
+    if (el && nearBottomRef.current) el.scrollTop = el.scrollHeight;
+  }, [messages]);
 
   // hide the movie search dropdown when clicking outside
   useEffect(() => {
@@ -143,130 +186,6 @@ const WatchroomPage = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
-
-  /**
-   * one realtime channel per room: presence (online indicators) + broadcast
-   * events pushed by the API routes. everything arrives with a full payload,
-   * so no event ever triggers a follow-up request
-   */
-  useEffect(() => {
-    if (!watchroomId || !user?.id) return;
-
-    const channel = supabase.channel(`watchroom:${watchroomId}`, {
-      config: {
-        // newer Realtime servers keep presence off unless the join opts in
-        presence: { key: user.id, enabled: true },
-      },
-    });
-
-    channel
-      .on("presence", { event: "sync" }, () => {
-        setOnlineUserIds(new Set(Object.keys(channel.presenceState())));
-      })
-      .on("broadcast", { event: "message:new" }, ({ payload }) => {
-        const message = payload.message as WatchroomMessage;
-        setMessages((prev) => {
-          if (!prev) return prev;
-          if (prev.some((m) => m.id === message.id)) return prev;
-          return [...prev, message];
-        });
-      })
-      .on("broadcast", { event: "room:update" }, ({ payload }) => {
-        const current = payload.current as WatchroomCurrentMedia;
-        const thread = payload.messages as WatchroomMessage[];
-        mutateRoom(
-          (prev) => (prev ? { ...prev, ...current } : prev),
-          { revalidate: false }
-        );
-        setMessages(thread);
-        setHasMore(thread.length === MESSAGES_PAGE_SIZE);
-      })
-      .on("broadcast", { event: "member:added" }, ({ payload }) => {
-        const member = payload.member as WatchroomMember;
-        // upsert: fired both on invite and on accept, so replace if present
-        mutateRoom(
-          (prev) => {
-            if (!prev) return prev;
-            const exists = prev.members.some(
-              (m) => m.userId === member.userId
-            );
-            return {
-              ...prev,
-              members: exists
-                ? prev.members.map((m) =>
-                    m.userId === member.userId ? member : m
-                  )
-                : [...prev.members, member],
-            };
-          },
-          { revalidate: false }
-        );
-      })
-      .on("broadcast", { event: "member:removed" }, ({ payload }) => {
-        const removedUserId = payload.userId as string;
-        if (removedUserId === user.id) {
-          router.push("/watchrooms");
-          return;
-        }
-        mutateRoom(
-          (prev) =>
-            prev
-              ? {
-                  ...prev,
-                  members: prev.members.filter(
-                    (m) => m.userId !== removedUserId
-                  ),
-                }
-              : prev,
-          { revalidate: false }
-        );
-      })
-      .on("broadcast", { event: "room:deleted" }, () => {
-        router.push("/watchrooms");
-      })
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        const { userId: typerId, name } = payload as {
-          userId: string;
-          name: string;
-        };
-        if (typerId === user.id) return;
-        setTypingUsers((prev) => ({ ...prev, [typerId]: name }));
-        clearTimeout(typingTimeoutsRef.current[typerId]);
-        typingTimeoutsRef.current[typerId] = setTimeout(() => {
-          setTypingUsers((prev) => {
-            const copy = { ...prev };
-            delete copy[typerId];
-            return copy;
-          });
-        }, 3000);
-      })
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          channelRef.current = channel;
-          channel.track({ username: user.username, image: user.image });
-        }
-      });
-
-    const timeouts = typingTimeoutsRef.current;
-    return () => {
-      Object.values(timeouts).forEach(clearTimeout);
-      channelRef.current = null;
-      supabase.removeChannel(channel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchroomId, user?.id]);
-
-  // broadcast a throttled "typing" ping to the room
-  const sendTyping = () => {
-    const now = Date.now();
-    if (now - lastTypingSentRef.current < 1500) return;
-    lastTypingSentRef.current = now;
-    channelRef.current?.send({
-      type: "broadcast",
-      event: "typing",
-      payload: { userId: user?.id, name: user?.username || "Someone" },
-    });
-  };
 
   // creator picks a movie from the dropdown -> plays for everyone
   const handleSelectMedia = async (item: MediaDetail) => {
@@ -358,18 +277,7 @@ const WatchroomPage = () => {
         { method: "PATCH" }
       );
       if (!res.ok) throw new Error("Failed to join");
-      mutateRoom(
-        (prev) =>
-          prev
-            ? {
-                ...prev,
-                members: prev.members.map((m) =>
-                  m.userId === user?.id ? { ...m, accepted: true } : m
-                ),
-              }
-            : prev,
-        { revalidate: false }
-      );
+      await mutateRoom();
     } catch (error) {
       console.error("Error joining room:", error);
       showNotification({ message: "Failed to join the room", type: "error" });
@@ -396,21 +304,26 @@ const WatchroomPage = () => {
     const content = newMessage.trim();
     if (!content) return;
     setPostingMessage(true);
+    const thread = activeThreadRef.current;
     try {
       const res = await fetch(`/api/watchrooms/${watchroomId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, thread: `${room?.currentMediaType ?? "lobby"}:${room?.currentTmdbId ?? "lobby"}` }),
       });
+      if (res.status === 409) { await mutateRoom(); throw new Error("Room thread changed"); }
       if (!res.ok) throw new Error("Failed to post message");
       const message: WatchroomMessage = await res.json();
-      // the broadcast echoes this back — dedup by id keeps it single
+      if (activeThreadRef.current !== thread) { await mutateRoom(); return; }
+      nearBottomRef.current = true;
+      // Merge by row id when a polling response includes this message.
       setMessages((prev) => {
         if (!prev) return [message];
         if (prev.some((m) => m.id === message.id)) return prev;
         return [...prev, message];
       });
       setNewMessage("");
+      reportActivity(false);
     } catch (error) {
       console.error("Error posting message:", error);
       showNotification({ message: "Failed to send message", type: "error" });
@@ -424,12 +337,20 @@ const WatchroomPage = () => {
     setLoadingOlder(true);
     try {
       const before = encodeURIComponent(messages[0].createdAt);
+      const beforeId = encodeURIComponent(messages[0].id);
+      const serverThread = encodeURIComponent(`${room?.currentMediaType ?? "lobby"}:${room?.currentTmdbId ?? "lobby"}`);
+      const thread = activeThreadRef.current;
       const res = await fetch(
-        `/api/watchrooms/${watchroomId}/messages?before=${before}`
+        `/api/watchrooms/${watchroomId}/messages?before=${before}&beforeId=${beforeId}&thread=${serverThread}`
       );
       if (!res.ok) throw new Error("Failed to load older messages");
       const data = await res.json();
-      setMessages((prev) => [...data.messages, ...(prev ?? [])]);
+      if (activeThreadRef.current !== thread) return;
+      nearBottomRef.current = false;
+      const el = chatContainerRef.current;
+      const previousHeight = el?.scrollHeight ?? 0;
+      setMessages((prev) => mergeMessages(prev ?? [], data.messages));
+      requestAnimationFrame(() => { if (el) el.scrollTop += el.scrollHeight - previousHeight; });
       setHasMore(data.hasMore);
     } catch (error) {
       console.error("Error loading older messages:", error);
@@ -766,7 +687,7 @@ const WatchroomPage = () => {
         ) : null}
 
         {/* chat */}
-        <div className="bg-[rgba(30,30,30,0.85)] rounded p-3">
+        {canParticipate && <div className="bg-[rgba(30,30,30,0.85)] rounded p-3">
           <h3 className="text-sm text-gray-400 mb-2">
             {room.currentTitle
               ? `Chat — ${room.currentTitle}`
@@ -775,6 +696,7 @@ const WatchroomPage = () => {
 
           <div
             ref={chatContainerRef}
+                onScroll={(event) => { const el = event.currentTarget; nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}
             className="h-[320px] overflow-y-auto space-y-2 pr-1"
           >
             {hasMore && (
@@ -825,7 +747,7 @@ const WatchroomPage = () => {
               value={newMessage}
               onChange={(e) => {
                 setNewMessage(e.target.value);
-                sendTyping();
+                reportActivity(e.target.value.length > 0);
               }}
               maxLength={2000}
               className="flex-1 p-2 bg-gray-700 text-white rounded-full border border-gray-600 focus:outline-none px-4"
@@ -858,7 +780,7 @@ const WatchroomPage = () => {
               {postingMessage ? <Loader /> : "Send"}
             </button>
           </form>
-        </div>
+        </div>}
       </div>
 
       {/* add watchers modal */}

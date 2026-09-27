@@ -1,3 +1,4 @@
+import { readJson, textField, InputError, inputErrorResponse } from "@/lib/validation/api";
 // app/api/ai/chat/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -12,31 +13,17 @@ export async function POST(request: Request) {
   }
 
   // cap Groq usage per user: 20 messages per minute
-  const limit = rateLimit(`ai-chat:${session.user.id}`, 20, 60_000);
-  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+  const limit = await rateLimit(`ai-chat:${session.user.id}`, 20, 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
 
   try {
-    const body = await request.json();
-    const { messages } = body as { messages: ChatMessage[] };
-
-    if (!messages || !Array.isArray(messages)) {
-      return NextResponse.json(
-        { error: "Messages array is required" },
-        { status: 400 }
-      );
-    }
-
-    // filter to only user and assistant messages (system is added by the client)
-    const validMessages = messages.filter(
-      (msg) => msg.role === "user" || msg.role === "assistant"
-    );
-
-    if (validMessages.length === 0) {
-      return NextResponse.json(
-        { error: "At least one message is required" },
-        { status: 400 }
-      );
-    }
+    const body = await readJson(request, 32000);
+    if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 30) throw new InputError("Send between 1 and 30 messages");
+    const validMessages: ChatMessage[] = body.messages.map((message) => {
+      if (!message || typeof message !== "object" || (message.role !== "user" && message.role !== "assistant")) throw new InputError("Invalid message role");
+      return { role: message.role, content: textField(message.content, "Message", 4000) };
+    });
+    if (validMessages.reduce((total, message) => total + message.content.length, 0) > 24000) throw new InputError("Conversation is too long");
 
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json(
@@ -47,13 +34,18 @@ export async function POST(request: Request) {
 
     // stream the reply so the client can render it token-by-token
     const encoder = new TextEncoder();
+    const cancellation = new AbortController();
+    const signal = AbortSignal.any([request.signal, cancellation.signal]);
+    let cancelled = false;
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          for await (const token of streamMovieResponse(validMessages)) {
+          for await (const token of streamMovieResponse(validMessages, signal)) {
+            if (signal.aborted) break;
             controller.enqueue(encoder.encode(token));
           }
         } catch (error) {
+          if (signal.aborted) return;
           console.error("AI stream error:", error);
           controller.enqueue(
             encoder.encode(
@@ -61,9 +53,10 @@ export async function POST(request: Request) {
             )
           );
         } finally {
-          controller.close();
+          if (!cancelled) controller.close();
         }
       },
+      cancel() { cancelled = true; cancellation.abort(); },
     });
 
     return new Response(stream, {
@@ -73,6 +66,8 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("AI Chat API error:", error);
     
     // check for specific Groq errors

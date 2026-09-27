@@ -1,3 +1,4 @@
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/discussion/route.ts
 
 import { NextResponse } from "next/server";
@@ -5,32 +6,19 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-// never expose hashedPassword / resetToken through the user relation
-const safeUserSelect = {
-  id: true,
-  username: true,
-  email: true,
-  image: true,
-} as const;
+import { publicUserSelect as safeUserSelect } from "@/lib/publicUser";
+import { readJson, queryInteger, mediaIdentity, textField, inputErrorResponse } from "@/lib/validation/api";
 
 const MAX_CONTENT_LENGTH = 10000;
 
 export async function GET(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
   const { searchParams } = new URL(request.url);
-  const mediaType = searchParams.get("mediaType");
-  const tmdbId = searchParams.get("tmdbId");
-  const pageParam = searchParams.get("page") || "1";
-  const pageSizeParam = searchParams.get("pageSize") || "20";
-
-  if (!mediaType || !tmdbId) {
-    return NextResponse.json(
-      { error: "Missing mediaType or tmdbId" },
-      { status: 400 }
-    );
-  }
-
-  const page = Math.max(parseInt(pageParam, 10) || 1, 1);
-  const pageSize = Math.min(Math.max(parseInt(pageSizeParam, 10) || 20, 1), 100);
+  const { mediaType, tmdbId } = mediaIdentity(searchParams.get("mediaType"), searchParams.get("tmdbId"));
+  const page = queryInteger(searchParams.get("page"), "page", 1, 10000);
+  const pageSize = queryInteger(searchParams.get("pageSize"), "pageSize", 20, 100);
 
   // total messages for this media
   const totalCount = await prisma.discussionMessage.count({
@@ -52,6 +40,9 @@ export async function GET(request: Request) {
     page,
     pageSize,
   });
+  } catch (error) {
+    return inputErrorResponse(error) ?? NextResponse.json({ error: "Failed to fetch messages" }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
@@ -61,21 +52,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { mediaType, tmdbId, content } = await request.json();
-
-    if (!mediaType || !tmdbId || !content) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-
-    if (typeof content !== "string" || content.length > MAX_CONTENT_LENGTH) {
-      return NextResponse.json(
-        { error: "Message is too long" },
-        { status: 400 }
-      );
-    }
+    const limit = await rateLimit(`discussion:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const { mediaType, tmdbId } = mediaIdentity(body.mediaType, body.tmdbId);
+    const content = textField(body.content, "Content", MAX_CONTENT_LENGTH);
 
     const newMessage = await prisma.discussionMessage.create({
       data: {
@@ -89,6 +70,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json(newMessage);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error creating discussion message:", error);
     return NextResponse.json(
       { error: "Failed to create message" },

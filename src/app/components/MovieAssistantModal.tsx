@@ -83,12 +83,14 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  const requestRef = useRef<AbortController | null>(null);
+  const nearBottomRef = useRef(true);
+  const stop = () => { requestRef.current?.abort(); requestRef.current = null; setIsLoading(false); };
+  const close = () => { requestRef.current?.abort(); onClose(); };
 
+  useEffect(() => () => { requestRef.current?.abort(); }, []);
   useEffect(() => {
-    scrollToBottom();
+    if (nearBottomRef.current) messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
   }, [messages]);
 
   // keep focus in the input; re-focus once a response finishes streaming
@@ -109,12 +111,16 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
     ];
     setMessages(outgoing);
     setIsLoading(true);
+    nearBottomRef.current = true;
+    const controller = new AbortController();
+    requestRef.current = controller;
 
     try {
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: outgoing }),
+        signal: controller.signal,
       });
 
       if (!response.ok || !response.body) {
@@ -122,6 +128,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
         throw new Error(error.error || "Failed to get response");
       }
 
+      if (controller.signal.aborted) return;
       // append an empty assistant message, then stream tokens into it
       setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
@@ -131,7 +138,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done || controller.signal.aborted) break;
         acc += decoder.decode(value, { stream: true });
         setMessages((prev) => {
           const copy = [...prev];
@@ -140,6 +147,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
         });
       }
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("Failed to get response:", error);
       setMessages((prev) => [
         ...prev,
@@ -149,7 +157,8 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (requestRef.current === controller) requestRef.current = null;
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   };
 
@@ -164,7 +173,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
 
   return (
     <BaseModal
-      onClose={onClose}
+      onClose={close}
       backdropClassName="bg-black/70 overscroll-none"
       ariaLabel="Movie assistant"
     >
@@ -176,7 +185,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
         <div className="px-4 py-2.5 border-b border-gray-700 flex items-center justify-between">
           <h2 className="text-lg font-bold">Movie Assistant</h2>
           <button
-            onClick={onClose}
+            onClick={close}
             className="text-gray-400 hover:text-gray-200 text-2xl"
           >
             &times;
@@ -184,7 +193,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
         </div>
 
         {/* messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3" onScroll={(event) => { const el = event.currentTarget; nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
           {messages.map((message, index) => (
             <div
               key={index}
@@ -237,6 +246,7 @@ const MovieAssistantModal = ({ onClose }: MovieAssistantModalProps) => {
               placeholder="Ask about movies or TV shows..."
               className="flex-1 px-3 py-1.5 rounded-lg bg-neutral-800 text-[16px] sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-600"
             />
+            {isLoading && <button type="button" onClick={stop} className="px-4 py-1.5 rounded-lg bg-neutral-700 hover:bg-neutral-600">Stop</button>}
             <button
               type="submit"
               disabled={isLoading || !input.trim()}

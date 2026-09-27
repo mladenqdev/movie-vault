@@ -164,7 +164,7 @@ const TOOLS: Groq.Chat.ChatCompletionTool[] = [
   },
 ];
 
-async function runTool(name: string, argsJson: string): Promise<string> {
+async function runTool(name: string, argsJson: string, signal?: AbortSignal): Promise<string> {
   let args: Record<string, unknown> = {};
   try {
     args = argsJson ? JSON.parse(argsJson) : {};
@@ -178,19 +178,21 @@ async function runTool(name: string, argsJson: string): Promise<string> {
         return JSON.stringify(
           await searchMedia(
             String(args.query ?? ""),
-            (args.media_type as "movie" | "tv" | "all") ?? "all"
+            (args.media_type as "movie" | "tv" | "all") ?? "all",
+            signal
           )
         );
       case "get_trending":
         return JSON.stringify(
           await getTrending(
             (args.media_type as "movie" | "tv" | "all") ?? "all",
-            (args.time_window as "day" | "week") ?? "week"
+            (args.time_window as "day" | "week") ?? "week",
+            signal
           )
         );
       case "get_top_rated":
         return JSON.stringify(
-          await getTopRated((args.media_type as "movie" | "tv") ?? "movie")
+          await getTopRated((args.media_type as "movie" | "tv") ?? "movie", signal)
         );
       case "discover_media":
         return JSON.stringify(
@@ -200,19 +202,21 @@ async function runTool(name: string, argsJson: string): Promise<string> {
             sortBy: typeof args.sort_by === "string" ? args.sort_by : undefined,
             minVotes: typeof args.min_votes === "number" ? args.min_votes : undefined,
             genre: typeof args.genre === "string" ? args.genre : undefined,
-          })
+          }, signal)
         );
       case "get_media_details":
         return JSON.stringify(
           await getMediaDetails(
             (args.media_type as "movie" | "tv") ?? "movie",
-            Number(args.id)
+            Number(args.id),
+            signal
           )
         );
       default:
         return JSON.stringify({ error: `Unknown tool: ${name}` });
     }
   } catch (error) {
+    signal?.throwIfAborted();
     return JSON.stringify({
       error: error instanceof Error ? error.message : "Tool execution failed",
     });
@@ -230,7 +234,8 @@ const MAX_TOOL_ROUNDS = 5;
  * hidden from the stream (required when tool calling), so only the answer shows.
  */
 export async function* streamMovieResponse(
-  messages: ChatMessage[]
+  messages: ChatMessage[],
+  signal?: AbortSignal
 ): AsyncGenerator<string> {
   const client = getGroqClient();
 
@@ -242,6 +247,7 @@ export async function* streamMovieResponse(
   ];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    signal?.throwIfAborted();
     const lastRound = round === MAX_TOOL_ROUNDS - 1;
 
     const stream = await client.chat.completions.create({
@@ -256,7 +262,7 @@ export async function* streamMovieResponse(
       reasoning_effort: "low",
       reasoning_format: "hidden",
       stream: true,
-    });
+    }, { signal });
 
     let content = "";
     const toolAcc = new Map<number, { id: string; name: string; args: string }>();
@@ -297,7 +303,8 @@ export async function* streamMovieResponse(
     convo.push({ role: "assistant", content: content || null, tool_calls: toolCalls });
 
     for (const call of toolCalls) {
-      const result = await runTool(call.function.name, call.function.arguments);
+      signal?.throwIfAborted();
+      const result = await runTool(call.function.name, call.function.arguments, signal);
       convo.push({ role: "tool", tool_call_id: call.id, content: result });
     }
   }

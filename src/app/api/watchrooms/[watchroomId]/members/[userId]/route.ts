@@ -33,6 +33,7 @@ export async function PATCH(request: Request, context: unknown) {
 
     return NextResponse.json(updated);
   } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "P2025") return NextResponse.json({ error: "Membership not found" }, { status: 404 });
     console.error("Error accepting watchroom invite:", error);
     return NextResponse.json(
       { error: "Failed to accept invite" },
@@ -85,6 +86,7 @@ export async function DELETE(request: Request, context: unknown) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "P2025") return NextResponse.json({ error: "Membership not found" }, { status: 404 });
     console.error("Error removing watchroom member:", error);
     return NextResponse.json(
       { error: "Failed to remove member" },

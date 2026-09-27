@@ -1,3 +1,5 @@
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
+import { readJson, mediaIdentity, ratingValue, inputErrorResponse } from "@/lib/validation/api";
 // app/api/ratings/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth"; // if using NextAuth
@@ -12,12 +14,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { mediaType, tmdbId, rating } = body;
-
-    if (!mediaType || !tmdbId || typeof rating !== "number") {
-      return NextResponse.json({ error: "Invalid data" }, { status: 400 });
-    }
+    const limit = await rateLimit(`ratings:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const { mediaType, tmdbId } = mediaIdentity(body.mediaType, body.tmdbId);
+    const rating = ratingValue(body.rating);
 
     const userRating = await prisma.mediaRating.upsert({
       where: {
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ userRating });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("POST /api/ratings error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
@@ -55,15 +58,7 @@ export async function GET(request: Request) {
     }
 
     const url = new URL(request.url);
-    const mediaType = url.searchParams.get("mediaType");
-    const tmdbId = url.searchParams.get("tmdbId");
-
-    if (!mediaType || !tmdbId) {
-      return NextResponse.json(
-        { error: "Missing parameters" },
-        { status: 400 }
-      );
-    }
+    const { mediaType, tmdbId } = mediaIdentity(url.searchParams.get("mediaType"), url.searchParams.get("tmdbId"));
 
     const userRating = await prisma.mediaRating.findUnique({
       where: {
@@ -77,6 +72,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ userRating });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("GET /api/ratings error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

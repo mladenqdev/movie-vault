@@ -1,3 +1,5 @@
+import { readJson, queryInteger, queryBoolean, textField, inputErrorResponse } from "@/lib/validation/api";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/watchlists/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -13,17 +15,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
+    const all = queryBoolean(allFlag, "all");
+    const page = queryInteger(searchParams.get("page"), "page", 1, 10000);
+    const pageSize = queryInteger(searchParams.get("pageSize"), "pageSize", 12, 50);
     let watchlists;
-    if (allFlag) {
+    if (all) {
       // case 1: return all watchlists from all users.
       // opt-in pagination: ?page present -> paginated object; else legacy array
       const pageParam = searchParams.get("page");
       if (pageParam !== null) {
-        const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
-        const pageSize = Math.min(
-          50,
-          Math.max(1, parseInt(searchParams.get("pageSize") || "12", 10) || 12)
-        );
         const [items, totalCount] = await Promise.all([
           prisma.watchlist.findMany({
             orderBy: { createdAt: "desc" },
@@ -61,6 +61,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(watchlists);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error fetching watchlists:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
@@ -72,12 +74,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { title, description } = await request.json();
-  if (!title) {
-    return NextResponse.json({ error: "Title is required" }, { status: 400 });
-  }
-
   try {
+    const limit = await rateLimit(`watchlist-create:${session.user.id}`, 20, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const title = textField(body.title, "Title", 300);
+    const description = body.description == null ? null : textField(body.description, "Description", 5000, 0);
     // create a new watchlist
     const watchlist = await prisma.watchlist.create({
       data: {
@@ -90,6 +92,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json(watchlist);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error creating watchlist:", error);
     return NextResponse.json(
       { error: "Failed to create watchlist" },

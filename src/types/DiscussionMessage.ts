@@ -4,7 +4,6 @@ export interface DiscussionMessage {
   user: {
     id: string;
     username?: string | null;
-    email?: string;
     image?: string;
   };
   mediaType: string;

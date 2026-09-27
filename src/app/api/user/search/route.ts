@@ -14,6 +14,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("query")?.trim() || "";
+  if (query.length > 100) return NextResponse.json({ error: "Query is too long" }, { status: 400 });
   if (query.length < 2) {
     return NextResponse.json({ users: [] });
   }

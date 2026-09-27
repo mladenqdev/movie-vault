@@ -22,7 +22,7 @@ const ReadOnlyReviewModal = ({
 
   // Get author based on review type
   const author = userReview
-    ? userReview.user?.username || userReview.user?.email || "Unknown"
+    ? userReview.user?.username || "Unknown"
     : externalReview?.author || "Unknown";
 
   return (

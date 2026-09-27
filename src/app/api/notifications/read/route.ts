@@ -1,3 +1,4 @@
+import { readJson, textField, InputError, inputErrorResponse } from "@/lib/validation/api";
 // app/api/notifications/read/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -13,10 +14,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json().catch(() => ({}));
-    const ids: string[] | undefined = Array.isArray(body?.ids)
-      ? body.ids
-      : undefined;
+    const body = request.body ? await readJson(request, 16000) : {};
+    if (body.ids !== undefined && (!Array.isArray(body.ids) || body.ids.length > 100)) throw new InputError("Expected at most 100 notification IDs");
+    const ids = body.ids === undefined ? undefined : (body.ids as unknown[]).map((id) => textField(id, "Notification ID", 100));
 
     await prisma.notification.updateMany({
       // scope to this user so ids from another account can't be touched
@@ -29,6 +29,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error marking notifications read:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

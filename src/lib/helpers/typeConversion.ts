@@ -7,7 +7,8 @@ import { MediaDetail } from "@/types/MediaDetail";
  */
 export function watchlistToMediaDetail(item: WatchlistMedia): MediaDetail {
   return {
-    id: item.id,
+    id: item.tmdbId,
+    watchlistItemId: item.id,
     tmdbId: item.tmdbId,
     media_type: item.mediaType as "movie" | "tv", // "movie" or "tv"
     title: item.title,
@@ -26,7 +27,7 @@ function extractPosterPath(fullUrl: string): string {
 
   const index = fullUrl.indexOf("/w500/");
   if (index !== -1) {
-    return fullUrl.substring(index + "/w500/".length);
+    return fullUrl.substring(index + "/w500".length);
   }
   // fallback
   return fullUrl;

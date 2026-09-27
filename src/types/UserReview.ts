@@ -10,7 +10,6 @@ export interface UserReview {
   user: {
     id: string;
     username?: string | null;
-    email?: string;
   };
   mediaType: string;
   tmdbId: string;

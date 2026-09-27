@@ -1,66 +1,26 @@
-/**
- * Lightweight in-memory rate limiter — no external service required.
- *
- * Fixed-window counter keyed by an identifier (IP or userId). State lives in
- * the module scope, so it is per-server-instance: on Vercel it throttles within
- * a warm instance but not globally across cold starts. That's a deliberate
- * trade-off — it blunts basic hammering/abuse with zero infra, and can be
- * swapped for Upstash/Redis later without touching call sites.
- */
-
-type Bucket = { count: number; resetAt: number };
-
-const buckets = new Map<string, Bucket>();
-
-// opportunistic cleanup so the map can't grow unbounded
-let lastSweep = 0;
-function sweep(now: number) {
-  if (now - lastSweep < 60_000) return;
-  lastSweep = now;
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
-  }
-}
+import { createHmac } from "node:crypto";
+import { consumeBucket } from "@/lib/rateLimitStore";
 
 export interface RateLimitResult {
   ok: boolean;
   remaining: number;
-  retryAfter: number; // seconds until the window resets
+  retryAfter: number;
+  status: 429 | 503;
 }
 
-/**
- * @param key   unique identifier for the caller (e.g. `register:1.2.3.4`)
- * @param limit max requests allowed per window
- * @param windowMs window length in milliseconds
- */
-export function rateLimit(
-  key: string,
-  limit: number,
-  windowMs: number
-): RateLimitResult {
-  const now = Date.now();
-  sweep(now);
-
-  const existing = buckets.get(key);
-  if (!existing || existing.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, remaining: limit - 1, retryAfter: 0 };
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000000 || !Number.isInteger(windowMs) || windowMs < 1) throw new Error("Invalid rate limit policy");
+  try {
+    const secret = process.env.NEXTAUTH_SECRET;
+    if (!secret) throw new Error("Missing rate limit secret");
+    // Never persist raw email addresses, user IDs or client IPs in this table.
+    const bucketKey = createHmac("sha256", secret).update(`${limit}:${windowMs}:${key}`).digest("hex");
+    const bucket = await consumeBucket(bucketKey, limit, windowMs);
+    return { ok: bucket.count <= limit, remaining: Math.max(0, limit - bucket.count), retryAfter: bucket.count > limit ? bucket.retryAfter : 0, status: 429 };
+  } catch {
+    // Do not silently disable protection when the database/table is unavailable.
+    return { ok: false, remaining: 0, retryAfter: 5, status: 503 };
   }
-
-  if (existing.count >= limit) {
-    return {
-      ok: false,
-      remaining: 0,
-      retryAfter: Math.ceil((existing.resetAt - now) / 1000),
-    };
-  }
-
-  existing.count += 1;
-  return {
-    ok: true,
-    remaining: limit - existing.count,
-    retryAfter: 0,
-  };
 }
 
 /** Best-effort client IP from proxy headers (Vercel sets x-forwarded-for). */
@@ -71,13 +31,13 @@ export function getClientIp(request: Request): string {
 }
 
 /** Standard 429 JSON response with a Retry-After header. */
-export function tooManyRequests(retryAfter: number) {
+export function tooManyRequests(retryAfter: number, status: 429 | 503 = 429) {
   return new Response(
     JSON.stringify({
-      error: "Too many requests. Please wait a moment and try again.",
+      error: status === 503 ? "Service temporarily unavailable. Please try again shortly." : "Too many requests. Please wait a moment and try again.",
     }),
     {
-      status: 429,
+      status,
       headers: {
         "Content-Type": "application/json",
         "Retry-After": String(retryAfter),

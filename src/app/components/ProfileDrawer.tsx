@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ChangeEvent, useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -13,6 +13,7 @@ import { useNotification } from "@/contexts/NotificationContext";
 import { profileSchema } from "@/lib/validation/profileSchema";
 
 import Loader from "./icons/Loader";
+import BaseModal from "./BaseModal";
 
 interface ProfileDrawerProps {
   onClose: () => void;
@@ -58,17 +59,19 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
 
   async function onSubmit(data: ProfileFormInputs) {
     setUpdating(true);
+    try {
     const res = await fetch("/api/user/update", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...(data.profileUsername ? { username: data.profileUsername } : {}),
-        ...(data.profilePassword ? { password: data.profilePassword } : {}),
+        ...(data.profilePassword ? { password: data.profilePassword, currentPassword: data.currentPassword } : {}),
         ...(data.profileImage ? { profileImage: data.profileImage } : {}),
       }),
     });
     if (res.ok) {
       const responseData = await res.json();
+      if (data.profilePassword) { await signOut({ callbackUrl: "/login" }); return; }
       setUser(responseData.user);
       // sync the JWT so the new username/image survive session refreshes
       await updateSession({
@@ -95,7 +98,9 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
       });
     }
 
-    setUpdating(false);
+    } catch {
+      showNotification({ message: "Could not update profile. Please try again.", type: "error" });
+    } finally { setUpdating(false); }
   }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -103,41 +108,39 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
     if (!file) return;
     setUpdating(true);
 
-    const formData = new FormData();
-    formData.append("file", file);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
 
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      setValue("profileImage", data.url, { shouldDirty: true });
-    } else {
-      showNotification({
-        message: "File upload failed",
-        type: "error",
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
       });
-    }
 
-    setUpdating(false);
+      if (res.ok) {
+        const data = await res.json();
+        setValue("profileImage", data.url, { shouldDirty: true });
+      } else {
+        showNotification({
+          message: "File upload failed",
+          type: "error",
+        });
+      }
+
+    } catch {
+      showNotification({ message: "File upload failed", type: "error" });
+    } finally { setUpdating(false); }
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/30 z-40"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-    >
+    <BaseModal onClose={onClose} ariaLabel="Profile settings" backdropClassName="bg-black/30">
       <div
         style={{
           background: "linear-gradient(180deg, #333 0%, #333 50%, #eee 100%)",
         }}
         className="
         fixed left-0 top-[71.5px]
-        h-[calc(100%-71.5px)] w-full sm:w-96 
+        h-[calc(100dvh-71.5px)] w-full sm:w-96
         bg-gray-900 text-white 
         p-4 shadow-lg z-50 
         transform animate-slideIn overflow-y-auto
@@ -204,6 +207,11 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
             )}
           </div>
           <div>
+            <label htmlFor="current-password" className="block mb-1">Current password (required to change password)</label>
+            <input id="current-password" type="password" autoComplete="current-password" {...register("currentPassword")} className="w-full p-2 bg-gray-500 text-white rounded" />
+            {errors.currentPassword && <p className="text-red-600 text-sm mt-1">{errors.currentPassword.message}</p>}
+          </div>
+          <div>
             <label htmlFor="new-password" className="block mb-1">
               Update Password
             </label>
@@ -247,7 +255,7 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
           </div>
           <button
             type="submit"
-            disabled={!isDirty}
+            disabled={!isDirty || updating}
             className={` bg-gray-200 text-black hover:bg-gray-600 
               flex
               justify-center
@@ -265,6 +273,6 @@ export default function ProfileDrawer({ onClose }: ProfileDrawerProps) {
           </button>
         </form>
       </div>
-    </div>
+    </BaseModal>
   );
 }

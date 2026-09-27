@@ -2,7 +2,10 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { WatchlistMedia } from "@/types/Watchlist";
+import { InputError, readJson, mediaIdentity, textField, inputErrorResponse } from "@/lib/validation/api";
+import { watchlistFields } from "@/lib/validation/watchlist";
+import { addWatchlistItem, refreshWatchlist } from "@/lib/watchlistWrites";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 import prisma from "@/lib/prisma";
 
 export async function GET(request: Request, context: unknown) {
@@ -57,69 +60,14 @@ export async function POST(request: Request, context: unknown) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { tmdbId, mediaType, title, posterPath, overview, ratings, released } =
-    await request.json();
-
-  // validate required fields.
-  if (!tmdbId || !mediaType || !title || !posterPath) {
-    return NextResponse.json(
-      {
-        error: "Missing required fields: tmdbId, mediaType, title, posterPath",
-      },
-      { status: 400 }
-    );
-  }
-
-  // check that the specified watchlist exists.
-  const watchlist = await prisma.watchlist.findUnique({
-    where: { id: watchlistId },
-  });
-  if (!watchlist) {
-    return NextResponse.json({ error: "Watchlist not found" }, { status: 404 });
-  }
-
-  // ensure the watchlist belongs to the logged-in user.
-  if (watchlist.userId !== session.user.id) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  // check if this media already exists in the watchlist
-  const existingMedia = await prisma.watchlistMedia.findFirst({
-    where: {
-      watchlistId,
-      tmdbId,
-      mediaType,
-    },
-  });
-
-  if (existingMedia) {
-    return NextResponse.json(
-      { error: "This media already exists in the watchlist" },
-      { status: 400 }
-    );
-  }
-
   try {
-    // create a new media item in the watchlist.
-    const newItem = await prisma.watchlistMedia.create({
-      data: {
-        watchlistId,
-        tmdbId,
-        mediaType,
-        title,
-        posterPath,
-        overview,
-        ratings,
-        released,
-      },
-    });
-    return NextResponse.json(newItem);
+    const limit = await rateLimit(`watchlist-add:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const item = { ...watchlistFields(body), ...mediaIdentity(body.mediaType, body.tmdbId) };
+    return NextResponse.json(await addWatchlistItem(watchlistId, session.user.id, item));
   } catch (error) {
-    console.error("Error adding item to watchlist:", error);
-    return NextResponse.json(
-      { error: "Failed to add item to watchlist" },
-      { status: 500 }
-    );
+    return inputErrorResponse(error) ?? NextResponse.json({ error: "Failed to add item" }, { status: 500 });
   }
 }
 
@@ -173,68 +121,18 @@ export async function PUT(request: Request, context: unknown) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // 2. Check that the specified watchlist exists and belongs to user
-  const watchlist = await prisma.watchlist.findUnique({
-    where: { id: watchlistId },
-  });
-  if (!watchlist) {
-    return NextResponse.json({ error: "Watchlist not found" }, { status: 404 });
-  }
-  if (watchlist.userId !== session.user.id) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  // 3. Parse the request body
-  const { mediaItems, lastUpdated } = await request.json();
-
   try {
-    // 4. Update the watchlist's lastUpdated timestamp
-    await prisma.watchlist.update({
-      where: { id: watchlistId },
-      data: { lastUpdated: new Date(lastUpdated) },
+    const limit = await rateLimit(`watchlist-refresh:${session.user.id}`, 5, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request, 2_000_000);
+    if (!Array.isArray(body.mediaItems) || body.mediaItems.length > 500) throw new InputError("Expected at most 500 media items");
+    const items = body.mediaItems.map((value) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new InputError("Invalid media item");
+      return { id: textField(value.id, "Item ID", 100), ...watchlistFields(value) };
     });
-
-    // 5. Update each media item — scoped to this watchlist so a caller can't
-    // pass item ids belonging to someone else's watchlist (updateMany with the
-    // watchlistId guard is a no-op for rows outside this list)
-    await Promise.all(
-      mediaItems.map((item: WatchlistMedia) => {
-        // Convert ratings to a format Prisma can handle
-        const ratingsJson = item.ratings
-          ? JSON.parse(JSON.stringify(item.ratings))
-          : null;
-
-        return prisma.watchlistMedia.updateMany({
-          where: { id: item.id, watchlistId },
-          data: {
-            title: item.title,
-            overview: item.overview,
-            posterPath: item.posterPath,
-            ratings: ratingsJson,
-          },
-        });
-      })
-    );
-
-    // 6. Fetch and return the updated watchlist
-    const updatedWatchlist = await prisma.watchlist.findUnique({
-      where: { id: watchlistId },
-      include: {
-        mediaItems: {
-          orderBy: {
-            createdAt: "asc",
-          },
-        },
-        upvotes: true,
-      },
-    });
-
-    return NextResponse.json({ data: updatedWatchlist });
+    if (new Set(items.map((item) => item.id)).size !== items.length) throw new InputError("Duplicate item IDs");
+    return NextResponse.json({ data: await refreshWatchlist(watchlistId, session.user.id, items) });
   } catch (error) {
-    console.error("Error updating watchlist:", error);
-    return NextResponse.json(
-      { error: "Failed to update watchlist" },
-      { status: 500 }
-    );
+    return inputErrorResponse(error) ?? NextResponse.json({ error: "Failed to refresh watchlist" }, { status: 500 });
   }
 }

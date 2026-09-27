@@ -1,14 +1,11 @@
+import { readJson, textField, inputErrorResponse } from "@/lib/validation/api";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/upvotes/route.ts
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-
-type UpvoteRequest = {
-  targetType: "watchlist" | "review";
-  targetId: string;
-};
 
 export async function POST(request: Request) {
   // verify authentication
@@ -18,8 +15,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body: UpvoteRequest = await request.json();
-    const { targetType, targetId } = body;
+    const limit = await rateLimit(`upvotes:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const targetId = textField(body.targetId, "Target ID", 100);
+    const targetType = body.targetType;
 
     if (!targetType || !targetId) {
       return NextResponse.json(
@@ -145,6 +145,9 @@ export async function POST(request: Request) {
       });
     }
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
+    if (error instanceof Error && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Already upvoted" }, { status: 409 });
     console.error("Error handling upvote:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

@@ -1,64 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
-import { passwordRules } from "@/lib/validation/registerSchema";
+import { createHash } from "node:crypto";
+import { readJson, textField, passwordValue, inputErrorResponse } from "@/lib/validation/api";
+import { rateLimit, getClientIp, tooManyRequests } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
-    const { token, password } = await req.json();
-
-    if (!token || !password) {
-      return NextResponse.json(
-        { error: "Token and password are required" },
-        { status: 400 }
-      );
-    }
-
-    if (typeof password !== "string" || !passwordRules.test(password)) {
-      return NextResponse.json(
-        {
-          error:
-            "Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character",
-        },
-        { status: 400 }
-      );
-    }
-
-    // find user by reset token and check if token is still valid
-    const user = await prisma.user.findFirst({
-      where: {
-        resetToken: token,
-        resetTokenExpiry: {
-          gt: new Date(),
-        },
-      },
-    });
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid or expired reset token" },
-        { status: 400 }
-      );
-    }
-
-    // hash the new password
+    const limit = await rateLimit(`reset:${getClientIp(req)}`, 10, 10 * 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(req);
+    const token = textField(body.token, "Token", 64, 64);
+    const password = passwordValue(body.password);
+    const resetToken = createHash("sha256").update(token).digest("hex");
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    // update user's password and clear reset token
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        hashedPassword,
-        resetToken: null,
-        resetTokenExpiry: null,
-      },
+    // One conditional write consumes the token, including concurrent attempts.
+    const result = await prisma.user.updateMany({
+      where: { resetToken, resetTokenExpiry: { gt: new Date() } },
+      data: { hashedPassword, resetToken: null, resetTokenExpiry: null },
     });
+    if (result.count !== 1) return NextResponse.json({ error: "Invalid or expired reset token" }, { status: 400 });
 
     return NextResponse.json(
       { message: "Password has been reset successfully" },
       { status: 200 }
     );
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Password reset error:", error);
     return NextResponse.json(
       { error: "An error occurred while resetting your password" },

@@ -2,43 +2,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
-import { passwordRules } from "@/lib/validation/registerSchema";
+import { readJson, emailValue, passwordValue, inputErrorResponse } from "@/lib/validation/api";
 import { rateLimit, getClientIp, tooManyRequests } from "@/lib/rateLimit";
 
-const emailRules = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
 
 export async function POST(req: NextRequest) {
   // cap account creation per IP: 5 per 10 minutes
-  const limit = rateLimit(`register:${getClientIp(req)}`, 5, 10 * 60_000);
-  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+  const limit = await rateLimit(`register:${getClientIp(req)}`, 5, 10 * 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
 
   try {
-    const { email, password } = await req.json();
-
-    // check if required fields are present
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Missing email or password" },
-        { status: 400 }
-      );
-    }
-
-    if (typeof email !== "string" || !emailRules.test(email)) {
-      return NextResponse.json(
-        { error: "Please enter a valid email address" },
-        { status: 400 }
-      );
-    }
-
-    if (typeof password !== "string" || !passwordRules.test(password)) {
-      return NextResponse.json(
-        {
-          error:
-            "Password must be at least 8 characters and contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character",
-        },
-        { status: 400 }
-      );
-    }
+    const body = await readJson(req);
+    const email = emailValue(body.email);
+    const password = passwordValue(body.password);
 
     // check if a user with this email already exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -63,6 +40,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ user: newUser }, { status: 201 });
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error(error);
     return NextResponse.json(
       { error: "Something went wrong" },

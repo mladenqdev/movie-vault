@@ -7,7 +7,7 @@ export default withAuth(
   {
     callbacks: {
       // only allow access if a token exists (i.e., the user is authenticated)
-      authorized: ({ token }) => !!token,
+      authorized: ({ token }) => !!token?.id && !!token?.credentialVersion,
     },
     pages: {
       // if unauthorized, redirect to the login page

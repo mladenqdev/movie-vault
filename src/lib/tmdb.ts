@@ -39,7 +39,8 @@ interface TrimmedMedia {
 
 async function tmdbGet(
   path: string,
-  params: Record<string, string> = {}
+  params: Record<string, string> = {},
+  signal?: AbortSignal
 ): Promise<Record<string, unknown>> {
   if (!TMDB_API_KEY) throw new Error("TMDB_API_KEY is not configured");
 
@@ -49,13 +50,14 @@ async function tmdbGet(
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
   // bound each call so a slow TMDB response can't stall the assistant loop
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try {
+  const timeout = AbortSignal.timeout(8000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  requestSignal.throwIfAborted();
+  {
     // no-store: we want fresh data (trending/new releases change often)
     const res = await fetch(url.toString(), {
       cache: "no-store",
-      signal: controller.signal,
+      signal: requestSignal,
     });
     const data = await res.json();
     if (!res.ok) {
@@ -65,8 +67,6 @@ async function tmdbGet(
       );
     }
     return data;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -147,10 +147,11 @@ function trim(item: RawMedia, fallbackType?: MediaType): TrimmedMedia | null {
 /** Search movies and/or TV shows by title. */
 export async function searchMedia(
   query: string,
-  mediaType: "movie" | "tv" | "all" = "all"
+  mediaType: "movie" | "tv" | "all" = "all",
+  signal?: AbortSignal
 ): Promise<TrimmedMedia[]> {
   if (!query || !query.trim()) return [];
-  const data = await tmdbGet("/search/multi", { query: query.trim() });
+  const data = await tmdbGet("/search/multi", { query: query.trim() }, signal);
   const results = ((data.results as RawMedia[]) || [])
     .map((r) => trim(r))
     .filter((r): r is TrimmedMedia => r !== null)
@@ -161,9 +162,10 @@ export async function searchMedia(
 /** What's trending right now (day or week). */
 export async function getTrending(
   mediaType: "movie" | "tv" | "all" = "all",
-  timeWindow: "day" | "week" = "week"
+  timeWindow: "day" | "week" = "week",
+  signal?: AbortSignal
 ): Promise<TrimmedMedia[]> {
-  const data = await tmdbGet(`/trending/${mediaType}/${timeWindow}`);
+  const data = await tmdbGet(`/trending/${mediaType}/${timeWindow}`, {}, signal);
   const results = ((data.results as RawMedia[]) || [])
     .map((r) => trim(r, mediaType === "all" ? undefined : mediaType))
     .filter((r): r is TrimmedMedia => r !== null);
@@ -171,8 +173,8 @@ export async function getTrending(
 }
 
 /** All-time top rated movies or TV shows. */
-export async function getTopRated(mediaType: MediaType): Promise<TrimmedMedia[]> {
-  const data = await tmdbGet(`/${mediaType}/top_rated`, { page: "1" });
+export async function getTopRated(mediaType: MediaType, signal?: AbortSignal): Promise<TrimmedMedia[]> {
+  const data = await tmdbGet(`/${mediaType}/top_rated`, { page: "1" }, signal);
   const results = ((data.results as RawMedia[]) || [])
     .map((r) => trim(r, mediaType))
     .filter((r): r is TrimmedMedia => r !== null);
@@ -191,7 +193,7 @@ export async function discoverMedia(opts: {
   sortBy?: string;
   minVotes?: number;
   genre?: string;
-}): Promise<TrimmedMedia[] | { error: string }> {
+}, signal?: AbortSignal): Promise<TrimmedMedia[] | { error: string }> {
   const { mediaType, year, sortBy, minVotes, genre } = opts;
   // a genre + year query is already narrow, so use a lower floor there to
   // avoid empty results; keep a stricter floor for broad "best of <year>".
@@ -215,7 +217,7 @@ export async function discoverMedia(opts: {
     }
     params.with_genres = String(id);
   }
-  const data = await tmdbGet(`/discover/${mediaType}`, params);
+  const data = await tmdbGet(`/discover/${mediaType}`, params, signal);
   const results = ((data.results as RawMedia[]) || [])
     .map((r) => trim(r, mediaType))
     .filter((r): r is TrimmedMedia => r !== null);
@@ -235,11 +237,12 @@ interface MediaDetails extends TrimmedMedia {
 /** Full details for one title, including director/creators and top cast. */
 export async function getMediaDetails(
   mediaType: MediaType,
-  id: number
+  id: number,
+  signal?: AbortSignal
 ): Promise<MediaDetails | { error: string }> {
   const data = await tmdbGet(`/${mediaType}/${id}`, {
     append_to_response: "credits",
-  });
+  }, signal);
 
   const base = trim({ ...(data as RawMedia), media_type: mediaType }, mediaType);
   if (!base) return { error: "Not found" };

@@ -1,3 +1,4 @@
+import { mediaTypeValue, inputErrorResponse } from "@/lib/validation/api";
 import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { getEnrichedMediaList } from "@/lib/helpers/mediaEnrichment";
@@ -49,7 +50,7 @@ const getTrendingData = unstable_cache(
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const mediaType = searchParams.get("mediaType") || "movie";
+    const mediaType = mediaTypeValue(searchParams.get("mediaType"));
 
     if (!TMDB_API_KEY) {
       console.error("Missing TMDB API key");
@@ -61,6 +62,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(await getTrendingData(mediaType));
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Trending fetch error:", error);
     return NextResponse.json(
       { error: "Failed to fetch data" },

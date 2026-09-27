@@ -1,3 +1,4 @@
+import { mediaIdentity, inputErrorResponse } from "@/lib/validation/api";
 // app/api/media/[media]/[id]/route.ts
 
 import { NextResponse } from "next/server";
@@ -14,8 +15,9 @@ export const GET = async (request: Request, context: unknown) => {
   }
 
   try {
+    mediaIdentity(media, id);
     const tmdbRes = await fetch(
-      `https://api.themoviedb.org/3/${media}/${id}?api_key=${TMDB_API_KEY}&append_to_response=videos,credits,external_ids`
+      `https://api.themoviedb.org/3/${media}/${id}?api_key=${TMDB_API_KEY}&append_to_response=videos,credits,external_ids`, { signal: AbortSignal.timeout(8000) }
     );
     if (!tmdbRes.ok) {
       return NextResponse.json(
@@ -30,6 +32,8 @@ export const GET = async (request: Request, context: unknown) => {
 
     return NextResponse.json(enrichedData);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error fetching detail data:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },

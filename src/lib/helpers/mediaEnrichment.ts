@@ -2,6 +2,7 @@ import type { CachedEnrichedMedia } from "@prisma/client";
 import { MediaDetail } from "@/types/MediaDetail";
 import { isOlderThanXMonths, isFresh } from "@/lib/helpers/dateUtils";
 import prisma from "@/lib/prisma";
+import { normalizeMedia } from "./normalizeMedia";
 
 const OMDB_API_KEY = process.env.OMDB_API_KEY;
 const TMDB_API_KEY = process.env.TMDB_API_KEY;
@@ -40,12 +41,14 @@ type EnrichedData = {
 const fetchOMDBData = async (imdbId: string) => {
   try {
     const res = await fetch(
-      `https://www.omdbapi.com/?i=${imdbId}&apikey=${OMDB_API_KEY}`
+      `https://www.omdbapi.com/?i=${imdbId}&apikey=${OMDB_API_KEY}`,
+      { signal: AbortSignal.timeout(8000) }
     );
     if (!res.ok) {
       throw new Error("Failed to fetch OMDB data");
     }
-    return res.json();
+    const data = await res.json();
+    return data?.Response === "True" ? data : null;
   } catch (error) {
     console.error("Error fetching OMDB data:", error);
     return null;
@@ -64,7 +67,8 @@ const fetchTMDBExternalIds = async (
 ) => {
   try {
     const res = await fetch(
-      `https://api.themoviedb.org/3/${mediaType}/${id}/external_ids?api_key=${TMDB_API_KEY}`
+      `https://api.themoviedb.org/3/${mediaType}/${id}/external_ids?api_key=${TMDB_API_KEY}`,
+      { signal: AbortSignal.timeout(8000) }
     );
     if (!res.ok) {
       throw new Error("Failed to fetch TMDB external IDs");
@@ -95,6 +99,7 @@ export const getEnrichedMediaData = async (
   mediaType: "movie" | "tv",
   precachedData?: CachedEnrichedMedia | null
 ) => {
+  let lastGood: CachedEnrichedMedia | null = precachedData ?? null;
   try {
     const tmdbId = tmdbData.id.toString();
 
@@ -105,6 +110,8 @@ export const getEnrichedMediaData = async (
         : await prisma.cachedEnrichedMedia.findUnique({
             where: { tmdbId_mediaType: { tmdbId, mediaType } },
           });
+
+    lastGood = cachedData;
 
     // determine if we need fresh data
     // fresh media (released < 1 month ago) is re-enriched at most once per day,
@@ -117,10 +124,7 @@ export const getEnrichedMediaData = async (
         cachedData.updatedAt < oneDayAgo);
 
     if (!needsFreshData) {
-      return {
-        ...tmdbData,
-        ...cacheFields(cachedData),
-      };
+      return normalizeMedia({ ...tmdbData, ...cacheFields(cachedData) }, mediaType);
     }
 
     // initialize merged ratings array
@@ -188,15 +192,11 @@ export const getEnrichedMediaData = async (
         update: enrichedData,
       });
     }
-    // return merged data
-    return {
-      ...tmdbData,
-      ...enrichedData,
-    };
+    return normalizeMedia({ ...tmdbData, ...(lookupFailed && cachedData ? cacheFields(cachedData) : enrichedData) }, mediaType);
   } catch (error) {
     console.error("Error in getEnrichedMediaData:", error);
     // if anything fails, return original TMDB data
-    return tmdbData;
+    return normalizeMedia({ ...tmdbData, ...(lastGood ? cacheFields(lastGood) : {}) }, mediaType);
   }
 };
 

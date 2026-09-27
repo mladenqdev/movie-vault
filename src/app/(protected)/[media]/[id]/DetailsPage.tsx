@@ -175,8 +175,8 @@ const DetailsPage = () => {
     : data.year;
   const rated = data.rated;
   const released = data.released;
-  const genres = data.genres;
-  const countries = data.countries;
+  const genres = data.genres?.join(", ");
+  const countries = data.countries?.join(", ");
   const runtime = formatRuntime(data.runtime);
   const posterUrl = data.poster_path
     ? `https://image.tmdb.org/t/p/w500/${data.poster_path}`

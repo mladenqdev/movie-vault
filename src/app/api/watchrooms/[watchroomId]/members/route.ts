@@ -1,3 +1,5 @@
+import { readJson, textField, inputErrorResponse } from "@/lib/validation/api";
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // app/api/watchrooms/[watchroomId]/members/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -18,12 +20,11 @@ export async function POST(request: Request, context: unknown) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { userId } = await request.json();
-  if (!userId) {
-    return NextResponse.json({ error: "userId is required" }, { status: 400 });
-  }
-
   try {
+    const limit = await rateLimit(`watchroom-userId:${session.user.id}`, 20, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const userId = textField(body.userId, "userId", 100);
     const watchroom = await prisma.watchroom.findUnique({
       where: { id: watchroomId },
       select: { creatorId: true, title: true },
@@ -40,6 +41,9 @@ export async function POST(request: Request, context: unknown) {
         { status: 403 }
       );
     }
+
+    const invited = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!invited) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const member = await prisma.watchroomMember.create({
       data: { watchroomId, userId },
@@ -59,6 +63,8 @@ export async function POST(request: Request, context: unknown) {
 
     return NextResponse.json(member);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     // unique constraint = already a member
     if (
       error instanceof Error &&

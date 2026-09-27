@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 
 import { useUser } from "@/contexts/UserContext";
-import { supabase } from "@/lib/supabaseClient";
-import { userTopic } from "@/lib/watchroomBroadcast";
 import { AppNotification } from "@/types/Notification";
 import { formatDate } from "@/lib/helpers/formatting";
 import BellIcon from "./icons/BellIcon";
@@ -23,34 +21,12 @@ const NotificationBell = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const { data, mutate } = useSWR<NotificationsResponse>(
-    user?.id ? "/api/notifications" : null
+    user?.id ? "/api/notifications" : null,
+    { refreshInterval: 60000, revalidateOnFocus: true }
   );
 
   const notifications = data?.notifications ?? [];
   const unreadCount = data?.unreadCount ?? 0;
-
-  // realtime: new notifications pushed to this user's channel
-  useEffect(() => {
-    if (!user?.id) return;
-    const channel = supabase
-      .channel(userTopic(user.id))
-      .on("broadcast", { event: "notification:new" }, ({ payload }) => {
-        const notification = payload.notification as AppNotification;
-        mutate((prev) => {
-          const prevList = prev?.notifications ?? [];
-          if (prevList.some((n) => n.id === notification.id)) return prev;
-          return {
-            notifications: [notification, ...prevList].slice(0, 30),
-            unreadCount: (prev?.unreadCount ?? 0) + 1,
-          };
-        }, false);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user?.id, mutate]);
 
   // close dropdown on outside click
   useEffect(() => {
@@ -83,8 +59,10 @@ const NotificationBell = () => {
       false
     );
     try {
-      await fetch("/api/notifications/read", { method: "POST" });
+      const response = await fetch("/api/notifications/read", { method: "POST" });
+      if (!response.ok) throw new Error("Failed to mark notifications read");
     } catch (error) {
+      await mutate();
       console.error("Failed to mark notifications read:", error);
     }
   };

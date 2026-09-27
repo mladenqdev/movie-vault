@@ -1,16 +1,12 @@
+import { rateLimit, tooManyRequests } from "@/lib/rateLimit";
 // src/app/api/reviews/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-// never expose hashedPassword / resetToken through the user relation
-const safeUserSelect = {
-  id: true,
-  username: true,
-  email: true,
-  image: true,
-} as const;
+import { publicUserSelect as safeUserSelect } from "@/lib/publicUser";
+import { readJson, queryInteger, queryBoolean, mediaIdentity, textField, inputErrorResponse } from "@/lib/validation/api";
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -27,13 +23,11 @@ export async function GET(request: Request) {
   // otherwise keep the legacy array response for existing callers
   const pageParam = searchParams.get("page");
   const isPaginated = pageParam !== null;
-  const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
-  const pageSize = Math.min(
-    50,
-    Math.max(1, parseInt(searchParams.get("pageSize") || "10", 10) || 10)
-  );
-
   try {
+    const page = queryInteger(pageParam, "page", 1, 10000);
+    const pageSize = queryInteger(searchParams.get("pageSize"), "pageSize", 10, 50);
+    queryBoolean(user, "user");
+    if (mediaType !== null || tmdbId !== null) mediaIdentity(mediaType, tmdbId);
     let whereClause = {};
 
     // case 1: get current user's reviews for all media (My Reviews page)
@@ -126,6 +120,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(reviewsWithRatings);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error fetching reviews:", error);
     return NextResponse.json(
       { error: "Failed to fetch reviews" },
@@ -142,15 +138,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    const { mediaType, tmdbId, title, content } = body;
-
-    if (!mediaType || !tmdbId || !title) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
+    const limit = await rateLimit(`reviews:${session.user.id}`, 30, 60_000);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, limit.status);
+    const body = await readJson(request);
+    const { mediaType, tmdbId } = mediaIdentity(body.mediaType, body.tmdbId);
+    const title = textField(body.title, "Title", 300);
+    const content = textField(body.content ?? "", "Content", 10000, 0);
 
     const userId = session.user?.id;
     if (!userId) {
@@ -184,6 +177,8 @@ export async function POST(request: Request) {
     }
     return NextResponse.json(review);
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error saving review:", error);
     return NextResponse.json(
       { error: "Failed to save review" },

@@ -42,6 +42,7 @@ export interface MediaDetail {
   // Common fields
   id: number | string;
   tmdbId: string;
+  watchlistItemId?: string;
   adult?: boolean;
   backdrop_path?: string;
   poster_path?: string;

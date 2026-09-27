@@ -13,7 +13,6 @@ import { UserData } from "@/types/UserData";
 import Loader from "@/app/components/icons/Loader";
 import { DiscussionMessage } from "@/types/DiscussionMessage";
 import { MediaDetail } from "@/types/MediaDetail";
-import { supabase } from "@/lib/supabaseClient";
 import dynamic from "next/dynamic";
 
 import { formatDate, stripHtml } from "@/lib/helpers/formatting";
@@ -36,6 +35,7 @@ export default function DiscussionPage() {
   const { user } = useUser();
   const { media, id } = useParams() as { media: string; id: string };
   const [postingMessage, setPostingMessage] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   // basic states
   const [mediaDetail, setMediaDetail] = useState<MediaDetail | null>(null);
@@ -166,62 +166,33 @@ export default function DiscussionPage() {
     }
 
     fetchPageData();
-  }, [page, media, id, mediaDetail]);
+  }, [page, media, id, mediaDetail, refreshVersion]);
 
   // scroll to bottom each time messages load
   useEffect(() => {
     if (messages.length > 0 && lastMessageRef.current && page) {
       lastMessageRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, page]);
+  }, [messages.length, page]);
 
-  // supabase realtime
+  // Refresh through the authenticated API; pause while the tab is hidden.
   useEffect(() => {
     if (!media || !id) return;
-
-    const channel = supabase
-      .channel("discussion-channel")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "DiscussionMessage",
-          filter: `tmdbId=eq.${id}`,
-        },
-        async (payload) => {
-          const newRow = payload.new as DiscussionMessage & {
-            mediaType: string;
-            tmdbId: string;
-          };
-
-          if (newRow.mediaType !== media || newRow.tmdbId !== id) return;
-
-          // fetch single message to get user
-          const singleRes = await fetch(`/api/discussion/${newRow.id}`);
-          if (!singleRes.ok) return;
-          const fullMsg = (await singleRes.json()) as DiscussionMessage;
-
-          // increment totalCount
-          setTotalCount((prev) => {
-            const updated = prev + 1;
-            const lastPage = Math.ceil(updated / pageSize);
-            // if user is on last page, append
-            if (page === lastPage) {
-              setMessages((prevMsgs) => {
-                if (prevMsgs.some((m) => m.id === fullMsg.id)) return prevMsgs;
-                return [...prevMsgs, fullMsg];
-              });
-            }
-            return updated;
-          });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    const controller = new AbortController();
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(`/api/discussion?mediaType=${media}&tmdbId=${id}&page=${page}&pageSize=${pageSize}`, { signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        setMessages(data.messages);
+        setTotalCount(data.totalCount);
+      } catch { /* Keep the last successful page during a connection failure. */ }
     };
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [media, id, page, pageSize]);
 
   // post a new message
@@ -246,6 +217,7 @@ export default function DiscussionPage() {
       const updatedCount = totalCount + 1;
       const newLastPage = Math.max(1, Math.ceil(updatedCount / pageSize));
       updatePage(newLastPage);
+      setRefreshVersion(version => version + 1);
     } catch (err) {
       console.error("Error posting message:", err);
     }
@@ -589,7 +561,7 @@ function MessageRow({ message, user, onUpdateMessage }: MessageRowProps) {
   const [editContent, setEditContent] = useState(message.content);
   const userAuthor = message.user;
   const isOwner = message.user.id === user?.id;
-  const userName = userAuthor?.username || userAuthor?.email || "Unknown";
+  const userName = userAuthor?.username || "Unknown";
 
   async function handleUpdateMessage() {
     try {

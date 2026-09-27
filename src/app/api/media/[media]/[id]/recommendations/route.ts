@@ -1,3 +1,4 @@
+import { mediaIdentity, inputErrorResponse } from "@/lib/validation/api";
 // app/api/media/[media]/[id]/recommendations/route.ts
 
 import { NextResponse } from "next/server";
@@ -12,7 +13,7 @@ const TMDB_API_KEY = process.env.TMDB_API_KEY;
 const getRecommendationsData = unstable_cache(
   async (media: "movie" | "tv", id: string) => {
     const res = await fetch(
-      `https://api.themoviedb.org/3/${media}/${id}/recommendations?api_key=${TMDB_API_KEY}`
+      `https://api.themoviedb.org/3/${media}/${id}/recommendations?api_key=${TMDB_API_KEY}`, { signal: AbortSignal.timeout(8000) }
     );
 
     if (!res.ok) {
@@ -45,6 +46,7 @@ export async function GET(request: Request, context: unknown) {
   try {
     const { params } = context as { params: { media: string; id: string } };
     const { media, id } = await Promise.resolve(params);
+    mediaIdentity(media, id);
 
     if (media !== "movie" && media !== "tv") {
       return NextResponse.json(
@@ -63,6 +65,8 @@ export async function GET(request: Request, context: unknown) {
 
     return NextResponse.json(await getRecommendationsData(media, id));
   } catch (error) {
+    const invalid = inputErrorResponse(error);
+    if (invalid) return invalid;
     console.error("Error in recommendations route:", error);
     return NextResponse.json(
       { error: "Failed to fetch recommendations" },
