@@ -1,10 +1,12 @@
 # Lokalni razvoj MovieVault-a
 
-Razvoj i integracioni testovi koriste isključivo lokalni Supabase u Dockeru. Produkciona baza nije test okruženje. Ne koristiti `prisma db push`, `migrate reset`, `db pull`, `supabase link` ili udaljene migracije tokom ovog rada.
+Podrazumevani `npm run dev` koristi produkcionu bazu i postojeće naloge, po izričitom zahtevu korisnika. Izolovani razvoj (`npm run dev:local`) i integracioni/E2E/restore testovi koriste lokalni Supabase u Dockeru. Produkciona baza nije test okruženje. Ne koristiti `prisma db push`, `migrate reset`, `db pull`, `supabase link` ili udaljene migracije tokom lokalnih provera.
 
 ## Pokretanje
 
-Ovaj postupak koristi izolovanu Docker bazu. Odvojena komanda `npm run dev:production` pripremljena je za lokalni rad sa stvarnom bazom posle produkcione isporuke; aktivira se nakon potvrđenog produkcionog deploya. Detalji i preduslovi su u `PRODUCTION_RELEASE.md`. Običan `npm run dev` i test launcheri i dalje koriste isključivo Docker.
+Za postojeće produkcione naloge pokrenuti `npm run dev` i otvoriti `http://127.0.0.1:3002`. Komanda čita ignorisani `.env`; Docker nije potreban. Izmene kroz aplikaciju deluju na stvarne podatke. `npm run dev:production` ostaje alias istog launchera. Drugi port: `PORT=3003 npm run dev`; auth i app URL automatski prate port. Launcher ne pokreće migracije ili seed.
+
+Postupak ispod koristi izolovanu Docker bazu i sintetičke naloge, preko `npm run dev:local`.
 
 Potrebni su Node.js 22.23.2 (`.nvmrc`), Docker, Supabase CLI i PostgreSQL `psql` klijent. Pokrenuti Docker, a zatim iz root-a projekta:
 
@@ -14,7 +16,7 @@ npm run local:setup
 npm run local:migrate
 npm run local:realtime
 npm run local:seed
-npm run dev
+npm run dev:local
 ```
 
 `local:setup` se izvršava jednom i odbija da prepiše postojeći lokalni fajl. Piše lokalne konekcije i slučajni NextAuth secret u git-ignorisan `.env.movievault.local`, sa dozvolama 0600. Ne kopira postojeći `.env`, korisnike ili spoljne API ključeve.
@@ -31,7 +33,7 @@ npm run dev
 
 ## Zaštita od pogrešne konfiguracije
 
-Npm skripte za dev/build/start/migrate/seed/test:local prvo čitaju eksplicitni lokalni fajl. Proveravaju očekivane hostove, portove i ime baze; nedostajući fajl, udaljeni URL i query parametri prekidaju izvršavanje. Nasleđeni deployment flagovi se uklanjaju. Poznate promenljive za spoljne servise se prazne ako nisu eksplicitno navedene lokalno.
+Npm skripte za dev:local/build/start/local:migrate/local:seed/test:local prvo čitaju eksplicitni lokalni fajl. Proveravaju očekivane hostove, portove i ime baze; nedostajući fajl, udaljeni URL i query parametri prekidaju izvršavanje. Nasleđeni deployment flagovi se uklanjaju. Poznate promenljive za spoljne servise se prazne ako nisu eksplicitno navedene lokalno. Podrazumevani `dev` je zaseban produkcioni launcher i ne koristi se za automatizovane testove.
 
 Next i Prisma mogu ispisati „Environment variables loaded from .env“. To je poruka njihovog dotenv loadera: vrednosti koje je lokalni launcher već postavio imaju prednost, uključujući prazne spoljne ključeve. Testovi proveravaju izolaciju konfiguracije. Ne zaobilaziti launcher direktnim Prisma komandama.
 

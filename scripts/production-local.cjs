@@ -4,6 +4,10 @@ const { spawn } = require('node:child_process');
 
 try {
   if (process.argv.length !== 2) throw new Error('Extra arguments are not accepted.');
+  const port = process.env.PORT ?? '3002';
+  if (!/^\d+$/.test(port) || Number(port) < 1024 || Number(port) > 65535) {
+    throw new Error('PORT must be an integer between 1024 and 65535.');
+  }
   const values = parseEnv(readFileSync('.env', 'utf8'));
   const api = new URL(values.NEXT_PUBLIC_SUPABASE_URL);
   if (api.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(api.hostname) || api.search || api.hash) {
@@ -34,9 +38,9 @@ try {
   delete env.VERCEL;
   env.VERCEL_ENV = 'production';
   env.NODE_ENV = 'development';
-  env.NEXTAUTH_URL = env.NEXT_PUBLIC_APP_URL = 'http://127.0.0.1:3000';
+  env.NEXTAUTH_URL = env.NEXT_PUBLIC_APP_URL = `http://127.0.0.1:${port}`;
   console.log('MovieVault is using the PRODUCTION database. Changes through the app affect real data.');
-  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1'], { env, stdio: 'inherit' });
+  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', port], { env, stdio: 'inherit' });
   child.on('error', () => { console.error('Could not start the application.'); process.exitCode = 1; });
   child.on('exit', code => { process.exitCode = code ?? 1; });
 } catch (error) {

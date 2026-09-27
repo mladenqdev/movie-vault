@@ -38,12 +38,12 @@ Produkcioni backup/restore postupak nije potvrđen ovom proverom. Lokalna restor
 
 ## Lokalna aplikacija sa stvarnim nalozima
 
-Pripremljena je i odobrena komanda `npm run dev:production`; aktivira se nakon potvrđenog deploya. Pokrenuti je tek nakon produkcione DB pripreme i deploya, uz zaustavljen postojeći server na 3000.
+Po naknadnom izričitom zahtevu korisnika, `npm run dev` podrazumevano koristi produkciju. `npm run dev:production` ostaje alias istog launchera. Podrazumevani port je 3002, da ne zauzima 3000; `PORT=3003 npm run dev` bira drugi port.
 
-- Čita postojeći ignorisani `.env`, proverava da DB konekcije odgovaraju istom hosted Supabase projektu i koristi lokalni auth/app URL `http://127.0.0.1:3000`.
+- Čita postojeći ignorisani `.env`, proverava da DB konekcije odgovaraju istom hosted Supabase projektu i koristi lokalni auth/app URL `http://127.0.0.1:3002`, odnosno izabrani port.
 - Koristi stvarne naloge i stvarnu bazu. Klikovi kroz aplikaciju, uključujući media keš, promenu profila, ocene, poruke i brisanja, deluju na produkcione podatke. Ovo nije izolovano test okruženje.
 - Launcher ne pokreće migracije, seed ili cleanup. Samo pokreće Next dev sa eksplicitnom produkcionom konfiguracijom.
-- Docker/.env.movievault.local ostaju kao rezerva: `npm run dev` i svi postojeći lokalni integration/E2E/restore launcheri i dalje ciljaju lokalnu bazu. Ne menjati ih da bi testovi koristili produkciju.
+- Docker/.env.movievault.local ostaju kao rezerva: `npm run dev:local` i svi postojeći lokalni integration/E2E/restore launcheri i dalje ciljaju lokalnu bazu. Ne menjati ih da bi testovi koristili produkciju.
 - Ako produkcioni Realtime ključevi nisu eksplicitno u `.env`, lokalna aplikacija sa produkcionom bazom ostaje na HTTP polling-u. Nema fallback-a na ključeve iz lokalnog Docker env fajla.
 
 ## Povratak aplikacije

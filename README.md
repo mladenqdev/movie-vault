@@ -42,6 +42,12 @@ MovieVault is a feature-rich web application for movie enthusiasts. It allows us
 - **AI:** Groq (`openai/gpt-oss-120b`), grounded in live TMDB data via tool-calling
 - **Deployment:** Vercel
 
+## Local development
+
+Use Node.js 22.23.2 (`.nvmrc`). `npm run dev` loads the existing ignored `.env` and uses the **production database and accounts**, at `http://127.0.0.1:3002`. Actions in this app affect real data. Use `PORT=3003 npm run dev` to select another port.
+
+For the isolated Docker database and synthetic accounts, use `npm run dev:local`. Automated database tests keep using the guarded local environment. See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for setup and verification commands.
+
 ## Environment Variables
 
 The following environment variables are required to run the application.
